@@ -1,14 +1,66 @@
-import { Download, History, Search } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { History, SearchX } from 'lucide-react'
+import { toast } from 'sonner'
 import { useLang } from '@/app/context/LangContext'
+import { bacaSesi } from '@/app/auth/session'
+import DualScrollTableContainer from '@/app/components/ui/DualScrollTableContainer'
+import EmptyState from '@/app/components/ui/EmptyState'
+import TablePaginationBar from '@/app/components/ui/TablePaginationBar'
+import AuditFilterBar, { type NilaiFilterAudit } from '@/app/pages/audit/AuditFilterBar'
+import { BARIS_AUDIT } from '@/app/data/demoAudit'
+import { eksporAuditCsv } from '@/app/utils/eksporCsv'
 
 const KOLOM = ['Waktu', 'Pelaku', 'Modul', 'Entitas', 'Aksi', 'Sebelum → Sesudah', 'Alasan']
 
+const FILTER_AWAL: NilaiFilterAudit = { cari: '', modul: '', aksi: '', dari: '', sampai: '' }
+
 /**
- * Audit Trail (FR-104, FR-AUDIT-003) — tabel read-only append-only.
- * Data diisi dari `GET /api/audit` (server); kerangka UI disiapkan lebih dulu.
+ * Audit Trail (FR-104, FR-AUDIT-003): tabel read-only append-only + filter + paginasi +
+ * ekspor CSV (hanya Komite/Administrator, BR-105). Data masih DATA DUMMY (`demoAudit.ts`).
  */
 export default function AuditTrailPage() {
   const { t } = useLang()
+  const sesi = bacaSesi()
+  const bolehEkspor = Boolean(sesi?.peran.some((p) => p === 'KOMITE' || p === 'ADMINISTRATOR'))
+
+  const [filter, setFilter] = useState<NilaiFilterAudit>(FILTER_AWAL)
+  const [halaman, setHalaman] = useState(1)
+  const [ukuran, setUkuran] = useState(25)
+
+  useEffect(() => {
+    setHalaman(1)
+  }, [filter, ukuran])
+
+  const tersaring = useMemo(() => {
+    const kata = filter.cari.trim().toLowerCase()
+    return BARIS_AUDIT.filter((b) => {
+      if (filter.modul && b.modul !== filter.modul) return false
+      if (filter.aksi && b.aksi !== filter.aksi) return false
+      const tanggal = b.waktu.slice(0, 10)
+      if (filter.dari && tanggal < filter.dari) return false
+      if (filter.sampai && tanggal > filter.sampai) return false
+      if (!kata) return true
+      return [b.id, b.pelaku, b.modul, b.entitas, b.aksi, b.nilai].some((v) => v.toLowerCase().includes(kata))
+    })
+  }, [filter])
+
+  const totalHalaman = Math.max(1, Math.ceil(tersaring.length / ukuran))
+  const halamanAman = Math.min(halaman, totalHalaman)
+  const potongan = tersaring.slice((halamanAman - 1) * ukuran, halamanAman * ukuran)
+
+  const ubahFilter = (patch: Partial<NilaiFilterAudit>) => setFilter((f) => ({ ...f, ...patch }))
+
+  const ekspor = () => {
+    if (!bolehEkspor) return
+    try {
+      const nama = eksporAuditCsv(tersaring)
+      toast.success(`Ekspor selesai: ${nama}`, {
+        description: `${tersaring.length} baris audit diunduh sebagai CSV.`,
+      })
+    } catch {
+      toast.error('Gagal mengekspor berkas audit.')
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -25,73 +77,69 @@ export default function AuditTrailPage() {
         </span>
       </div>
 
-      {/* Filter */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            placeholder="Cari entitas / IDEA CODE / pelaku…"
-            className="w-full rounded-xl border border-slate-200 bg-[#f3f3f5] py-2 pl-9 pr-3 text-sm outline-none focus:border-[#1A284F] focus:bg-white"
-          />
-        </div>
-        <select
-          aria-label="Modul"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#1A284F]"
-        >
-          <option>Semua modul</option>
-          <option>MASTER_KARYAWAN</option>
-          <option>MASTER_KPI</option>
-          <option>PENILAIAN_IDEATION</option>
-          <option>POIN</option>
-          <option>EKSPOR</option>
-        </select>
-        <select
-          aria-label="Aksi"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#1A284F]"
-        >
-          <option>Semua aksi</option>
-          <option>BUAT</option>
-          <option>UBAH</option>
-          <option>NILAI</option>
-          <option>EKSPOR</option>
-          <option>KIRIM</option>
-        </select>
-        <button
-          type="button"
-          disabled
-          title="Ekspor CSV (Komite/Administrator — BR-105)"
-          className="flex cursor-not-allowed items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-400"
-        >
-          <Download className="h-4 w-4" />
-          Ekspor CSV
-        </button>
-      </div>
+      <AuditFilterBar
+        nilai={filter}
+        onUbah={ubahFilter}
+        onReset={() => setFilter(FILTER_AWAL)}
+        onEkspor={ekspor}
+        bolehEkspor={bolehEkspor}
+        jumlahTersaring={tersaring.length}
+        jumlahTotal={BARIS_AUDIT.length}
+      />
 
-      {/* Tabel */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200">
-        <div className="pa-dual-scroll-bottom overflow-x-auto">
-          <table className="w-full min-w-[960px] border-collapse text-left text-sm">
-            <thead className="bg-[#F4F6FC] text-[11px] font-bold uppercase tracking-wide text-slate-500">
+      <DualScrollTableContainer freezeHeader>
+        <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
+          <thead className="bg-[#1A284F] text-[11px] font-bold uppercase tracking-wide text-white">
+            <tr>
+              {KOLOM.map((k) => (
+                <th key={k} className="whitespace-nowrap px-3 py-2.5">
+                  {k}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {potongan.length === 0 ? (
               <tr>
-                {KOLOM.map((k) => (
-                  <th key={k} className="whitespace-nowrap px-3 py-2.5">
-                    {k}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td colSpan={KOLOM.length} className="px-3 py-10 text-center text-sm text-slate-500">
-                  Belum ada data audit. Tabel akan terisi dari <code>GET /api/audit</code> setelah server aktif
-                  (FR-AUDIT-003).
+                <td colSpan={KOLOM.length}>
+                  <EmptyState
+                    icon={SearchX}
+                    title="Tidak ada baris audit"
+                    description="Ubah kata kunci, modul, aksi, atau rentang tanggal."
+                  />
                 </td>
               </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+            ) : (
+              potongan.map((b, i) => (
+                <tr key={b.id} className={i % 2 ? 'bg-[#F4F6FC]/60' : 'bg-white'}>
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-slate-500">{b.waktu}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-700">{b.pelaku}</td>
+                  <td className="whitespace-nowrap px-3 py-2">
+                    <span className="rounded-full bg-[#EAEFF9] px-2 py-0.5 text-[10px] font-semibold text-[#1E3A6E]">
+                      {b.modul}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-[#1A284F]">{b.entitas}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-xs font-semibold text-slate-600">{b.aksi}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">{b.nilai}</td>
+                  <td className="max-w-[260px] truncate px-3 py-2 text-xs text-slate-500" title={b.alasan}>
+                    {b.alasan || '—'}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </DualScrollTableContainer>
+
+      <TablePaginationBar
+        totalItems={tersaring.length}
+        currentPage={halamanAman}
+        pageSize={ukuran}
+        onPageChange={setHalaman}
+        onPageSizeChange={setUkuran}
+        itemLabel="baris audit"
+      />
     </div>
   )
 }

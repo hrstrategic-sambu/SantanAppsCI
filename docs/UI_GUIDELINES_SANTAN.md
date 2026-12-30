@@ -58,10 +58,14 @@ Format sama dengan PA:
 - Logo unit: `src/imports/logo-ps.png`, `logo-rsup.png`, `logo-ghs.png`, `logo-rstm.png`; logo grup `Logo_Sambu_Group_transparent.png`, `Logo_SG.png`.
 - Favicon: `public/favicon.svg` + `public/favicon.png` (disalin dari PA) — dipasang lewat `index.html` (svg + png + apple-touch) dan `.figma/make/site.json` (`title`, `description`, `language`, `openGraph`).
 
-## 6. Kartu & infografis
+## 6. Kartu, infografis & komponen tabel
 
-- Kerangka kartu statistik: `src/app/pages/DashboardPage.tsx` (tone tanpa ungu/pink, `pa-card-motion`, hover `-translate-y-1`, chip ikon beraksen, latar gradien lembut).
-- Dashboard final (FR-108) akan memakai `recharts` (belum dipasang): ide masuk vs dinilai per bulan, donut status proyek, funnel aging 3/6 bulan, saving terverifikasi vs target, leaderboard.
+- `src/app/components/ui/AnalyticsStatCard.tsx` — port `AnalyticsStatCard` PA. Tone: navy, emerald, terracotta, slate, teal, **amber** `#C07A28`, **steel** `#475569` (tone ungu/pink PA dibuang). Sparkline SVG + `pa-card-motion`.
+- `src/app/components/dashboard/SectionCard.tsx` + 5 infografis `recharts@2.15`:
+  `IdeVsNilaiChart` (ComposedChart bar+line), `StatusProyekDonut` (Pie donut + legenda), `SavingPerUnitChart` (bar horizontal Rp miliar), `AgingFunnel` (funnel CSS `pa-funnel-tier`), `LeaderboardUnit` (progress bar partisipasi + logo unit).
+- Data dummy terpusat: `src/app/data/demoDashboard.ts` (`LABEL_DUMMY`, `RINGKASAN`, `IDE_PER_BULAN`, `STATUS_PROYEK`, `SAVING_UNIT`, `AGING_ANTREAN`, `PERINGKAT_UNIT`) — ditandai badge “DATA DUMMY” di dashboard.
+- Port komponen PA lain: `ui/EmptyState.tsx`, `ui/TablePaginationBar.tsx` (prop `itemLabel`), `ui/DualScrollTableContainer.tsx` (scrollbar atas–bawah sinkron + `freezeHeader`), `ui/DatePickerID.tsx` (kalender Indonesia, popup `fixed` anti-terpotong).
+- Audit Trail: `pages/AuditTrailPage.tsx` + `pages/audit/AuditFilterBar.tsx`; data dummy deterministik `data/demoAudit.ts` (68 baris); ekspor CSV via `xlsx` di `utils/eksporCsv.ts` (hanya Komite/Administrator), notifikasi `sonner` (`<Toaster richColors />` di `src/App.tsx`).
 - Warna seri grafik memakai `--chart-santan-1…8` (8 aspek QCDSMPEI), bukan `chart-1..5` bawaan.
 
 ## 7. Verifikasi cepat

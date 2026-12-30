@@ -1,107 +1,138 @@
 import type { ReactNode } from 'react'
-import { Activity, Award, FileSpreadsheet, Lightbulb, Target, Users } from 'lucide-react'
+import { Activity, Award, FileSpreadsheet, Info, Lightbulb, Target, Users } from 'lucide-react'
 import { useLang } from '@/app/context/LangContext'
-import { cn } from '@/app/utils/cn'
-
-interface Tone {
-  gradient: string
-  border: string
-  accent: string
-}
+import AnalyticsStatCard, { type AnalyticsCardTone } from '@/app/components/ui/AnalyticsStatCard'
+import SectionCard from '@/app/components/dashboard/SectionCard'
+import IdeVsNilaiChart from '@/app/components/dashboard/IdeVsNilaiChart'
+import StatusProyekDonut from '@/app/components/dashboard/StatusProyekDonut'
+import SavingPerUnitChart from '@/app/components/dashboard/SavingPerUnitChart'
+import AgingFunnel from '@/app/components/dashboard/AgingFunnel'
+import LeaderboardUnit from '@/app/components/dashboard/LeaderboardUnit'
+import { LABEL_DUMMY, RINGKASAN } from '@/app/data/demoDashboard'
 
 /**
- * Tone kartu SANTAN — diturunkan dari AnalyticsStatCard PA, TANPA tone ungu/pink.
+ * Dashboard (FR-108) — 6 kartu metrik + 5 infografis (pola PA, palet tanpa ungu/pink).
+ * Seluruh angka masih DATA DUMMY sampai server `/api/dashboard` aktif.
  */
-const TONE: Record<string, Tone> = {
-  navy: { gradient: 'from-[#EAEFF9] via-[#F6F8FD] to-white', border: 'border-[#DCE3F2]', accent: '#1E3A6E' },
-  emerald: { gradient: 'from-[#E6F4EE] via-[#F4FAF7] to-white', border: 'border-[#D3EBE1]', accent: '#2D6A5B' },
-  terracotta: { gradient: 'from-[#FBECE5] via-[#FDF7F4] to-white', border: 'border-[#F2DCD2]', accent: '#A85D43' },
-  slate: { gradient: 'from-[#ECEFF8] via-[#F7F8FC] to-white', border: 'border-[#DDE2F0]', accent: '#142546' },
-  teal: { gradient: 'from-[#E4F4F6] via-[#F3FAFB] to-white', border: 'border-[#CDE6EA]', accent: '#1B6B7A' },
-  amber: { gradient: 'from-[#FDF3E6] via-[#FEFAF4] to-white', border: 'border-[#F5DFC3]', accent: '#C07A28' },
-}
-
-function KartuStat({
-  judul,
-  nilai,
-  sub,
-  tone,
-  index,
-  ikon,
-}: {
-  judul: string
-  nilai: string
-  sub: string
-  tone: keyof typeof TONE
-  index: number
-  ikon: ReactNode
-}) {
-  const t = TONE[tone]
-  return (
-    <div
-      style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
-      className={cn(
-        'pa-card-motion group relative flex min-h-[126px] flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br p-4 shadow-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-lg',
-        t.gradient,
-        t.border,
-      )}
-    >
-      <div
-        className="pointer-events-none absolute -bottom-6 -right-5 h-24 w-24 rounded-full transition-transform duration-500 ease-out group-hover:scale-125"
-        style={{ backgroundColor: `${t.accent}0D` }}
-      />
-      <div className="relative z-10 flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium text-gray-500" title={judul}>
-            {judul}
-          </p>
-          <p className="mt-0.5 text-2xl font-extrabold leading-tight tabular-nums text-[#111827]">{nilai}</p>
-        </div>
-        <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm transition-transform duration-300 ease-out group-hover:-rotate-3 group-hover:scale-110"
-          style={{ backgroundColor: t.accent }}
-        >
-          {ikon}
-        </div>
-      </div>
-      <p className="relative z-10 mt-4 truncate text-[11px] font-medium text-gray-500">{sub}</p>
-    </div>
-  )
-}
-
-/** Dashboard (FR-108) — kerangka kartu metrik; angka diisi setelah `/api` tersedia. */
 export default function DashboardPage() {
   const { t } = useLang()
 
-  const kartu: { judul: string; sub: string; tone: keyof typeof TONE; ikon: ReactNode }[] = [
-    { judul: t('nav.ideation'), sub: 'Ide diajukan (FR-108)', tone: 'navy', ikon: <Lightbulb className="h-5 w-5" /> },
-    { judul: 'Ide direkomendasikan', sub: 'NILAI ≥ 80 (BR-306)', tone: 'teal', ikon: <Target className="h-5 w-5" /> },
-    { judul: 'Proyek berjalan', sub: 'Status DIJALANKAN (BR-311)', tone: 'emerald', ikon: <Activity className="h-5 w-5" /> },
-    { judul: 'Proyek selesai', sub: 'Status SELESAI (BR-312)', tone: 'slate', ikon: <Award className="h-5 w-5" /> },
-    { judul: 'Saving terverifikasi', sub: 'Hanya TERVERIFIKASI (BR-507)', tone: 'amber', ikon: <FileSpreadsheet className="h-5 w-5" /> },
-    { judul: 'Rasio partisipasi', sub: 'Per unit/divisi/departemen', tone: 'terracotta', ikon: <Users className="h-5 w-5" /> },
+  const kartu: {
+    judul: string
+    nilai: string | number
+    sub: string
+    tone: AnalyticsCardTone
+    ikon: ReactNode
+  }[] = [
+    {
+      judul: 'Ide diajukan',
+      nilai: RINGKASAN.totalIde,
+      sub: 'Siklus 1 Jan – 30 Nov (D-09)',
+      tone: 'navy',
+      ikon: <Lightbulb className="h-5 w-5" />,
+    },
+    {
+      judul: 'Direkomendasikan',
+      nilai: RINGKASAN.direkomendasikan,
+      sub: 'NILAI ≥ 80 (BR-306)',
+      tone: 'teal',
+      ikon: <Target className="h-5 w-5" />,
+    },
+    {
+      judul: 'Proyek dijalankan',
+      nilai: RINGKASAN.proyekAktif,
+      sub: 'Status DIJALANKAN (BR-311)',
+      tone: 'emerald',
+      ikon: <Activity className="h-5 w-5" />,
+    },
+    {
+      judul: 'Proyek selesai',
+      nilai: RINGKASAN.proyekSelesai,
+      sub: 'Status SELESAI (BR-312)',
+      tone: 'slate',
+      ikon: <Award className="h-5 w-5" />,
+    },
+    {
+      judul: 'Saving terverifikasi',
+      nilai: `Rp ${RINGKASAN.savingTerverifikasi.toFixed(2)} M`,
+      sub: `Target Rp ${RINGKASAN.savingTarget.toFixed(2)} M (BR-507)`,
+      tone: 'amber',
+      ikon: <FileSpreadsheet className="h-5 w-5" />,
+    },
+    {
+      judul: 'Partisipasi karyawan',
+      nilai: `${RINGKASAN.partisipasi}%`,
+      sub: 'Per unit s.d. November',
+      tone: 'terracotta',
+      ikon: <Users className="h-5 w-5" />,
+    },
   ]
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#1A284F]">{t('nav.dashboard')}</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Ringkasan capaian Continuous Improvement — angka final akan terisi setelah server <code>/api</code>{' '}
-          (rekap &amp; dashboard) aktif.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-[#1A284F]">{t('nav.dashboard')}</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Ringkasan capaian Continuous Improvement — angka final menyusul dari server <code>/api</code>.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5DFC3] bg-[#FDF3E6] px-3 py-1 text-[11px] font-semibold text-[#8A5A17]">
+          <Info className="h-3.5 w-3.5" />
+          {LABEL_DUMMY}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {kartu.map((k, i) => (
-          <KartuStat key={k.judul} judul={k.judul} nilai="—" sub={k.sub} tone={k.tone} index={i} ikon={k.ikon} />
+          <AnalyticsStatCard
+            key={k.judul}
+            index={i}
+            tone={k.tone}
+            title={k.judul}
+            value={k.nilai}
+            subtitle={k.sub}
+            icon={k.ikon}
+          />
         ))}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-[#F4F6FC] p-4 text-xs text-slate-600">
-        Warna grafik SANTAN memakai 8 warna aspek <strong>QCDSMPEI</strong> (tanpa ungu &amp; pink) — lihat
-        token <code>--chart-santan-1…8</code> pada <code>src/styles/theme.css</code>.
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <SectionCard
+          judul="Ide masuk vs dinilai vs rekomendasi"
+          sub="Per bulan, siklus Jan–Nov 2026"
+          delay={40}
+          className="xl:col-span-2"
+        >
+          <IdeVsNilaiChart />
+        </SectionCard>
+        <SectionCard judul="Status proyek implementasi" sub="Distribusi seluruh proyek aktif & selesai" delay={80}>
+          <StatusProyekDonut />
+        </SectionCard>
       </div>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <SectionCard
+          judul="Saving terverifikasi vs target"
+          sub="Per unit usaha · Rp miliar · hanya status TERVERIFIKASI (BR-507)"
+          delay={40}
+          className="xl:col-span-2"
+        >
+          <SavingPerUnitChart />
+        </SectionCard>
+        <SectionCard judul="Funnel aging antrean" sub="Batas eskalasi Komite (BR-406)" delay={80}>
+          <AgingFunnel />
+        </SectionCard>
+      </div>
+
+      <SectionCard judul="Peringkat partisipasi per unit usaha" sub="Ide diajukan, poin diperoleh, % partisipasi" delay={40}>
+        <LeaderboardUnit />
+      </SectionCard>
+
+      <p className="rounded-2xl border border-slate-200 bg-[#F4F6FC] p-4 text-[11px] text-slate-600">
+        Warna grafik memakai token <code>--chart-santan-1…8</code> (8 aspek QCDSMPEI, tanpa ungu &amp; pink) —
+        lihat <code>src/styles/theme.css</code> dan <code>docs/UI_GUIDELINES_SANTAN.md</code>.
+      </p>
     </div>
   )
 }
