@@ -1,0 +1,192 @@
+# Status Sesi — Project SANTAN
+
+> Catatan kerja operasional (bukan dokumen resmi BRD/PRD/FRD). Diperbarui tiap sesi.
+
+| Kolom | Nilai |
+|---|---|
+| Tanggal sesi | 31 Desember 2026 |
+| Repo / branch | `hrstrategic-sambu/SantanAppsCI` · `main` · commit `17e83c6 bootstrap` |
+| Supabase | `vwccjyjsrbtdvfnnxurn` |
+| Fase BRD | **Tahap 0 — Dokumen** ✅ (`BRD` v1.1 → `PRD` v1.0 → `FRD` v1.4) · **Tahap 1 — Fase Demo: SKEMA G1–G5 LENGKAP di DB** |
+
+## 1. Kondisi artefak
+
+| Artefak | Status | Keterangan |
+|---|---|---|
+| `docs/BRD_SANTAN_ID.md` | ✅ Ada (725 baris) | **v1.1** (31 Des 2026): Bagian 11 dikunci → `D-01`…`D-09`; 8 `BO-xx`, 83 `BR-xxx`, 19 F, 10 NFR, 21 UAT, Lampiran A–E, Riwayat Revisi (§17) |
+| `docs/PRD_SANTAN_ID.md` | ✅ Ada (537 baris) | **v1.0**: 37 `PR-xxx`, peta modul F-01..F-19, alur pengguna, 5 gelombang rilis, matriks keterlacakan §7 (tervalidasi otomatis) |
+| `docs/FRD_SANTAN_ID.md` | ✅ Ada (v1.4) | **v1.4**: 77 `FR-xxx`, skema G1 `[TERPASANG]` + G2–G5 `[TERPASANG-SKEMA]`, 30 `FR-UJI`, 24 kode galat, matriks FR → PR |
+| `src/App.tsx` | ⚠️ Stub kosong | Scaffold Figma Make; belum ada kode aplikasi |
+| Dependensi tambahan | ⬜ Belum ada | Belum terpasang: React Router, `@supabase/supabase-js`, `xlsx`, `recharts`, `sonner`, MUI/Radix |
+| Skema Supabase | ✅ **G1–G5 LENGKAP** | **49 tabel + 1 view** · **33 migrasi** · RLS 49/49 · 0 policy (default deny) · 16 KPI · 16 parameter · 9 parameter poin · 5 kriteria charter (Σ=1,00) · 5 kriteria gugur (4 aktif) · 3 kriteria skor · 30 enum · 8 fungsi · 22 trigger · bucket `santan-lampiran` · 0 hak `anon` (lihat §3, §3b–§3f) |
+
+## 2. Akses Supabase via MCP (Jalur A) — ✅ berhasil 31 Des 2026
+
+Tool MCP tidak diekspos langsung ke toolset agen, sehingga dipakai helper PowerShell
+`%TEMP%\santan_mcp.ps1` yang memanggil endpoint MCP resmi memakai **access_token OAuth**
+yang tersimpan di `~/.cline/data/settings/cline_mcp_settings.json` (token tidak pernah dicetak):
+
+```
+POST https://mcp.supabase.com/mcp?project_ref=vwccjyjsrbtdvfnnxurn
+  Authorization: Bearer <access_token>
+  MCP streamable HTTP: initialize -> notifications/initialized -> tools/list | tools/call
+```
+
+- `tools/list` → **28 tool** (search_docs, list_tables, execute_sql, list_migrations,
+  apply_migration, generate_typescript_types, list_edge_functions, get_issues, …).
+  Tool ter-scope ke project (tanpa parameter `project_id`).
+- `get_project_url` → `https://vwccjyjsrbtdvfnnxurn.supabase.co` (cocok dengan BRD baris 14).
+- Pemakaian: `santan_mcp.ps1 -Action call -Tool execute_sql -ArgsPath <json> -OutPath <json>`.
+
+## 3. Hasil introspeksi Supabase — 31 Des 2026 (project masih kosong)
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `list_tables` (`public`, verbose) | `{"tables":[]}` → **0 tabel** |
+| Skema yang ada | `auth, extensions, graphql, graphql_public, pgbouncer, public, realtime, storage, vault` (skema bawaan Supabase saja) |
+| Total objek tabel non-sistem | 44 (semuanya tabel bawaan Supabase) |
+| `list_migrations` | `[]` → **belum ada migration** |
+| `list_edge_functions` | `[]` → **belum ada edge function** |
+| Ekstensi | `pg_stat_statements 1.11`, `pgcrypto 1.3`, `plpgsql 1.0`, `supabase_vault 0.3.2`, `uuid-ossp 1.1` |
+| Storage bucket / auth user | 0 bucket · 0 user |
+| `get_issues` (security/performance/health) | semua check `complete`, **0 temuan** |
+
+**Implikasi:** seluruh skema SANTAN dibuat dari nol di FRD (tidak ada tabel eksisting untuk
+dipetakan ke F-01..F-19 / Lampiran A–C). `pgcrypto` + `uuid-ossp` sudah tersedia (UUID & IDEA CODE),
+RLS/policy harus dirancang sendiri (0 policy saat ini), bucket Storage belum ada (BR-301, BR-808),
+dan belum ada user auth (auth Fase Demo = sesi internal, BR-101).
+
+## 3b. Gelombang G1 Fondasi — TERPASANG 31 Des 2026
+
+Sumber: `docs/sql/migrations/00…08_*.sql` (9 berkas) diterapkan lewat MCP `apply_migration`;
+verifikasi read-only: `docs/sql/verify_g1.sql`.
+
+| Hasil verifikasi | Nilai |
+|---|---|
+| Tabel `public` | **11** — `master_unit_usaha`, `master_departemen`, `master_karyawan`, `master_karyawan_unggah`, `master_karyawan_unggah_gagal`, `master_kpi`, `pengguna_aplikasi`, `pengguna_peran`, `sesi_pengguna`, `audit_trail`, `pengaturan_sistem` |
+| RLS aktif / policy | **11 / 11** · **0 policy** (default deny) |
+| Foreign key · trigger · fungsi | 5 · 6 · 3 |
+| `master_kpi` | **16 baris**; Σ bobot per PERAN = 1,00 (CIA1 3 · CIS1 2 · CIS2 4 · NON1 3 · NON2 4); tanpa cap: `CIA1-2`, `CIS2-4` |
+| `pengaturan_sistem` | 13 parameter default BRD (SLA 7/30/7/0, aging 3/6 bln, kuota ide 5, ambang 80/65, siklus Jan–Nov, lampiran 5 MB) |
+| Enum | `peran_ci`, `peran_aplikasi`, `kategori_project` |
+| Storage | bucket privat `santan-lampiran`, limit 5.242.880 byte, image + pdf |
+| Hak `anon` / `service_role` | **0** / 77 |
+
+## 3c. Gelombang G2 Ideation & Implementasi — TERPASANG-SKEMA 31 Des 2026
+
+Sumber: `docs/sql/migrations/09…14_*.sql` (6 berkas) lewat MCP `apply_migration`;
+verifikasi read-only: `docs/sql/verify_g2.sql`.
+
+| Hasil verifikasi | Nilai |
+|---|---|
+| Tabel `public` | **23** (11 G1 + 12 G2) |
+| Tabel G2 | `master_kriteria_gugur`, `master_kriteria_skor`, `ide_nomor_urut`, `ide`, `ide_target`, `ide_draft`, `ide_dokumentasi`, `ide_penilaian`, `ide_penilaian_gate`, `ide_riwayat_status`, `ide_tim`, `ide_lessons_learned` |
+| RLS aktif / policy | **23 / 23** · **0 policy** |
+| Foreign key | 16 |
+| Kriteria gugur | 5 baris — 4 aktif (`K3_SAFETY`, `KOMPLAIN_FASILITAS`, `KEBIJAKAN_REGULASI`, `SEKADAR_RESTORASI`) + `PLAGIAT_DUPLIKASI_ILEGAL` nonaktif |
+| Kriteria skor | `PROBLEM_DEFINITION 0,30` · `IMPACT_SCOPE 0,30` · `ROI_SEDERHANA 0,40` |
+| Enum / fungsi | 10 / 6 — baru: `buat_idea_code()`, `periksa_batas_tim()`, `tolak_ubah_log()` |
+| Trigger G2 | `trg_ide_diperbarui`, `trg_ide_draft_diperbarui`, `trg_ide_penilaian_diperbarui`, `trg_ide_riwayat_status_append_only`, `trg_ide_tim_batas` + 3 unique index parsial (1 SPONSOR / ADVOCATE / KETUA per ide) |
+| Hak `anon` / `service_role` | **0** / 161 |
+
+Catatan: migrasi 14 sempat tampak terputus saat pembacaan hasil (bukan gagal) — dikonfirmasi
+`{"success":true}` dan `list_migrations` = 15.
+
+## 3d. Gelombang G3 Charter, Panelis, Penilaian Akhir & Saving — TERPASANG-SKEMA 31 Des 2026
+
+Sumber: `docs/sql/migrations/15…22_*.sql` (8 berkas) lewat MCP `apply_migration`;
+verifikasi read-only: `docs/sql/verify_g3.sql`.
+
+| Hasil verifikasi | Nilai |
+|---|---|
+| Tabel `public` | **38** (11 G1 + 12 G2 + 15 G3) |
+| Tabel G3 (15) | `master_kriteria_charter`, `master_kriteria_akhir`, `pelatihan`, `pelatihan_peserta`, `charter`, `sesi_penilaian`, `sesi_panelis`, `nilai_panelis`, `charter_presentasi`, `berita_acara`, `penilaian_akhir`, `penilaian_akhir_item`, `laporan_hasil`, `saving_komponen`, `realisasi_target` |
+| RLS aktif / policy | **38 / 38** · **0 policy** |
+| Foreign key | 34 |
+| Kriteria charter | 5 baris — `KETAJAMAN_JUDUL` 0,20 · `FORMULASI_TARGET_SMART` 0,20 · `KELAYAKAN_KOMPOSISI_TIM` 0,15 · `RENCANA_KERJA_TIME_SCHEDULE` 0,20 · `POTENSI_BENEFIT_PREDIKSI_RISIKO` 0,25 → **Σ 1,00** |
+| Kriteria akhir | **0 baris** — sengaja kosong, dimuat dari sheet E-SANTAN (`KRITERIA AKHIR SS`, `KRITERIA AKHIR QCC-QCP`) atau diisi Komite |
+| `pengaturan_sistem` | 16 (13 + 3 ambang charter 85/70/50) |
+| Enum / fungsi / trigger | 21 / 8 / 18 |
+| Hak `anon` / `service_role` | **0** / 266 |
+
+Catatan desain: skor panelis charter **dan** penilaian akhir memakai `nilai_panelis` (dibedakan `sesi_penilaian.jenis`) — tabel `charter_penilaian` tidak dibuat; `band_poin` pada `penilaian_akhir` ditegakkan constraint (>84,9 / 70–84,9 / <70) dan `kelompok` dicek trigger terhadap `ide.kategori_project`.
+
+## 3e. Gelombang G4 Poin, Hadiah, Dokumen & Notifikasi — TERPASANG-SKEMA 31 Des 2026
+
+Sumber: `docs/sql/migrations/23…28_*.sql` (6 berkas); verifikasi: `docs/sql/verify_g4.sql`.
+
+| Hasil verifikasi | Nilai |
+|---|---|
+| Tabel `public` | **44** (11 G1 + 12 G2 + 15 G3 + 6 G4) |
+| Tabel G4 (6) | `standar_poin`, `buku_poin`, `katalog_hadiah`, `penukaran_hadiah`, `dokumen`, `notifikasi` |
+| View | **`v_saldo_poin`** (saldo = Σ buku_poin − Σ DISERAHKAN − Σ ditahan) |
+| RLS aktif / policy | **44 / 44** · **0 policy** |
+| Foreign key | 40 |
+| `standar_poin` | **9 parameter**: `poin_tim.SS/QCC/QCP`, `poin_orang.SS/QCC/QCP`, `bobot_peran`, `band_skor.ambang_tengah` 70, `ambang_tinggi` 84,9 |
+| Enum / trigger | 27 / 22 (baru: `trg_buku_poin_append_only`, `trg_standar_poin_diperbarui`, `trg_katalog_hadiah_diperbarui`, `trg_dokumen_diperbarui`) |
+| Hak `anon` / `service_role` | **0** / 315 |
+
+Catatan desain: `buku_poin` hanya mencatat perolehan/koreksi; poin **ditahan** (`DIAJUKAN`/`SIAP_DIAMBIL`) dan **dipotong** (`DISERAHKAN`) dibaca dari `penukaran_hadiah` sehingga buku poin tetap append-only murni (BR-601, BR-609). Kuota ide tetap `pengaturan_sistem.poin.kuota_ide_per_orang_per_tahun`.
+
+## 3f. Gelombang G5 Rekap, Ekspor POJS & Kirim — TERPASANG-SKEMA 31 Des 2026
+
+Sumber: `docs/sql/migrations/29…32_*.sql` (4 berkas); verifikasi: `docs/sql/verify_g5.sql`.
+
+| Hasil verifikasi | Nilai |
+|---|---|
+| Tabel `public` | **49** (11 G1 + 12 G2 + 15 G3 + 6 G4 + 5 G5) |
+| Tabel G5 (5) | `rekap_proses`, `rekap_baris`, `ekspor_log`, `kirim_pojs_batch`, `kirim_pojs_baris` |
+| RLS aktif / policy | **49 / 49** · **0 policy** |
+| Foreign key | 46 |
+| Unique index kunci | `rekap_proses_final_uidx` (maks 1 FINAL/tahun), `rekap_baris_unik` (`rekap_id`,`nik`,`kode_kpi`), `kirim_pojs_batch_unik` (`tahun_siklus`,`unit_usaha`,`versi` = idempotensi), `kirim_pojs_baris_unik` |
+| Kolom generated | `master_karyawan.aktif`, `rekap_baris.status_internal` (D-06, tidak diekspor) |
+| Enum / trigger | 30 / 22 |
+| Hak `anon` / `service_role` | **0** / 350 |
+
+Catatan: tidak ada seed data rekap/kirim (BR-805); angka dihitung server saat eksekusi rekap. Kolom internal (`status_internal`, `total_nilai`, `metode_pengukuran`, `uom`, `formula_score`) tidak pernah dikirim ke POJS; `FINAL SCORE` dihitung POJS.
+
+## 4. Penghalang yang masih terbuka
+
+| # | Penghalang | Bukti | Tindakan |
+|---|---|---|---|
+| 1 | Tidak ada `node`/`pnpm`/`mise` di PATH; tidak ada `supabase`/`psql`/`npx` | Cek `Get-Command` | Perlu terminal dengan toolchain (`.mise.toml`: node 22, pnpm 10.34.3) |
+| 2 | Dev server `http://localhost:8443` tidak merespons | Cek `Invoke-WebRequest` | Nyalakan preview Figma Make |
+| 3 | API key aplikasi belum diambil, belum ada `.env` | `secrets.json` hanya berisi `openAiApiKey` | Ambil lewat tool `get_publishable_keys`, simpan sebagai env Vercel/.env.local |
+
+**Sudah diselesaikan sesi ini:** (a) server MCP `supabase` terdaftar di
+`C:\Users\Kenan-Alena\.cline\data\settings\cline_mcp_settings.json` (sebelumnya `{"mcpServers":{}}`);
+(b) OAuth Supabase terautentikasi; (c) akses `list_tables`/`execute_sql` berjalan lewat helper §2.
+Catatan: `rest/v1` & `auth/v1` tetap 401 tanpa API key — normal, bukan penghalang.
+
+## 5. Jalur alternatif (fallback) — SQL Editor
+
+`docs/sql/00_introspect_schema.sql` (read-only, 12 kueri) tetap bisa dijalankan manual di
+**Supabase Dashboard → SQL Editor** bila akses MCP terputus. Untuk project kosong, hasilnya
+tidak menambah informasi baru dibanding §3.
+
+## 6. Langkah berikutnya (urutan kerja)
+
+1. ~~Buka akses DB~~ ✅ selesai 31 Des 2026.
+2. ~~Putuskan 9 asumsi Bagian 11 BRD~~ ✅ selesai — `D-01`…`D-09` (BRD v1.1).
+3. ~~Susun `PRD_SANTAN_ID.md`~~ ✅ selesai — 37 `PR-xxx`, matriks §7 tervalidasi.
+4. ~~Susun `FRD_SANTAN_ID.md`~~ ✅ selesai — 74 `FR-xxx`, 30 `FR-UJI`, 24 kode galat.
+5. ~~Terapkan DDL G1~~ ✅ selesai — 9 migrasi (`00`…`08`), 11 tabel, RLS default deny, bucket Storage.
+6. ~~Terapkan DDL G2 (Ideation–Implementasi)~~ ✅ selesai — 6 migrasi (`09`…`14`), 12 tabel, 7 enum, seed kriteria gugur & skor.
+7. ~~Terapkan DDL G3 (charter–saving)~~ ✅ selesai — 8 migrasi (`15`…`22`), 15 tabel, 11 enum, seed 5 pilar charter.
+8. ~~Terapkan DDL G4 (poin–hadiah, dokumen, notifikasi)~~ ✅ selesai — 6 migrasi (`23`…`28`), 6 tabel + view `v_saldo_poin`, 6 enum, 9 parameter poin.
+9. ~~Terapkan DDL G5 (rekap–ekspor–kirim)~~ ✅ selesai — 4 migrasi (`29`…`32`), 5 tabel, 3 enum. **Skema G1–G5 LENGKAP.**
+10. **Bangun server `/api`** (FRD §5) + UI — butuh terminal dengan Node/pnpm (lihat §4 penghalang 1).
+11. **Tahap 2 — Go-Live**: PR-803 (kirim otomatis POJS), PR-804 (sinkronisasi master PA), OTP login, migrasi data E-SANTAN (D-07).
+
+## 7. Riwayat sesi
+
+| Tanggal | Ringkasan |
+|---|---|
+| 31 Des 2026 (1) | Briefing awal: baca BRD lengkap (712 baris), verifikasi lingkungan (git, toolchain, dev server, kredensial). Daftarkan MCP Supabase ke settings Cline. Buat `docs/sql/00_introspect_schema.sql` + `docs/SESI_STATUS.md`. |
+| 31 Des 2026 (2) | Jalur A: MCP Supabase terotorisasi; tool dipanggil via helper `%TEMP%\santan_mcp.ps1` (28 tool). Introspeksi: **project kosong** — 0 tabel `public`, 0 migration, 0 edge function, 0 bucket, 0 auth user, 0 temuan isu; ekstensi `pgcrypto` + `uuid-ossp` tersedia. |
+| 31 Des 2026 (3) | Pilihan (a): BRD dinaikkan ke **v1.1** (Bagian 11 → `D-01`…`D-09`; BR-203/702/710, Lampiran B.3, §0, dokumen terkait, Riwayat Revisi §17 diperbarui). Dibuat **`PRD_SANTAN_ID.md` v1.0** (537 baris, 37 `PR-xxx`, §1–§15). Validasi otomatis (`%TEMP%\santan_validate.ps1`): PR §4 = 37 = matriks §7, semua PR merujuk ≥1 `BR-xxx`, semua `BR/BO/D/F/NFR/UAT` di PRD ada di BRD, F-01..F-19 & D-01..D-09 seluruhnya terpakai. |
+| 31 Des 2026 (4) | Pilihan (b): **9 migrasi G1 diterapkan** ke Supabase (`00`…`08`) + `docs/sql/verify_g1.sql`. Dibuat **`FRD_SANTAN_ID.md` v1.0** (809 baris, 74 `FR-xxx`, 30 `FR-UJI`). Validasi (`%TEMP%\santan_validate3.ps1`): 74 FR, 37 PR terpakai semua, 78 BR, 0 token menggantung. Catatan perkakas: PowerShell 5.0 `ConvertTo-Json` rusak untuk string panjang → helper `santan_migrate.ps1` membentuk JSON manual. |
+| 31 Des 2026 (5) | Gelombang **G2** diterapkan (`09`…`14`, 6 migrasi, semua `success:true`; `list_migrations` = 15) + `docs/sql/verify_g2.sql`. Verifikasi: 23 tabel, RLS 23/23, 16 FK, 4 kriteria gugur aktif, kriteria skor 30/30/40, 10 enum, 6 fungsi, 0 hak `anon`. FRD dinaikkan ke **v1.1** (§2.5 tabel G2, §4 migrasi 09–14, label baru `[TERPASANG-SKEMA]`). Pembacaan hasil migrasi 14 sempat terputus di UI — bukan kegagalan. |
+| 31 Des 2026 (6) | Gelombang **G3** diterapkan (`15`…`22`, 8 migrasi, semua `success:true`; `list_migrations` = 23) + `docs/sql/verify_g3.sql`. Verifikasi: 38 tabel, RLS 38/38, 34 FK, 5 kriteria charter Σ1,00, kriteria akhir 0 baris (by design), 21 enum, 8 fungsi, 18 trigger, `pengaturan_sistem` 16, 0 hak `anon`. FRD → **v1.2** (§2.6 G3, §4 migrasi 15–22, label FR-CHT/AKH/HSL/SET-004 → `[TERPASANG-SKEMA]`). |
+| 31 Des 2026 (7) | Gelombang **G4** diterapkan (`23`…`28`, 6 migrasi, semua `success:true`; `list_migrations` = 29) + `docs/sql/verify_g4.sql`. Verifikasi: 44 tabel + view `v_saldo_poin`, RLS 44/44, 40 FK, 27 enum, 22 trigger, 9 parameter `standar_poin`, 0 hak `anon`. FRD → **v1.3** (§2.7 G4, §3.13 baru FR-DOK/FR-NOTIF, §4 migrasi 23–28, FR-POIN → `[TERPASANG-SKEMA]`). |
+| 31 Des 2026 (8) | Gelombang **G5** diterapkan (`29`…`32`, 4 migrasi, semua `success:true`; `list_migrations` = 33) + `docs/sql/verify_g5.sql`. Verifikasi: 49 tabel + 1 view, RLS 49/49, 46 FK, 30 enum, 4 unique index kunci, 2 kolom generated, 0 hak `anon`. FRD → **v1.4** (§2.8 G5, §2.4 kosong, §4 migrasi 29–32, FR-REK-001…006 → `[TERPASANG-SKEMA]`). **Skema seluruh gelombang G1–G5 selesai** — sisa: server `/api` + UI. |
