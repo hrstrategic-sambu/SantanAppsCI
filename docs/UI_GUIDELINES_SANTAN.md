@@ -1,0 +1,71 @@
+# Pedoman UI SANTAN (mengikuti OnePerformanceAppraisal / PA)
+
+> Dokumen kerja antarmuka. Acuan visual: repo PA (`OnePerformanceSystem`) — token, komponen, kartu, login.
+> Larangan warna: **tanpa ungu & pink** (instruksi pemilik proses, sejalan dengan `EXEC_THEME_PALETTE` PA).
+
+## 1. Token warna
+
+Sumber: `src/styles/theme.css` (disalin dari `OnePerformanceSystem/src/styles/theme.css`) + token tambahan SANTAN.
+
+| Token | Nilai | Pemakaian |
+|---|---|---|
+| `--primary` | `#1A284F` | aksen utama, tombol, judul, menu aktif (hover `#131d3b`) |
+| `--sidebar` | `#F4F6FC` | latar hover baris, chip header, thead tabel |
+| `--sidebar-foreground` / `--sidebar-accent` | `#1A284F` / `#e8ecf5` | teks di atas `#F4F6FC` / hover sekunder |
+| `--muted` / `--muted-foreground` | `#ececf0` / `#717182` | teks sekunder |
+| `--input-background` | `#f3f3f5` | latar input |
+| `--destructive` | `#d4183d` | hanya pesan error / aksi hapus |
+| `--radius` | `0.625rem` | `sm/md/lg/xl` turunan |
+| `--chart-santan-1…8` | `#2F5597`, `#248277`, `#2378A6`, `#C07A28`, `#C76332`, `#5B8731`, `#EA9942`, `#475569` | grafik — 8 warna = 8 aspek **QCDSMPEI** |
+| `--santan-ok / warn / bad / neutral` | `#2E8555` / `#EA9942` / `#B84A4A` / `#475569` | status & band capaian |
+
+**Tone kartu statistik** (tanpa ungu/pink): `navy #1E3A6E` · `emerald #2D6A5B` · `terracotta #A85D43` · `slate #142546` · `teal #1B6B7A` · `amber #C07A28`.
+
+**Dilarang** (tidak boleh muncul sebagai kelas/hex): `purple-*`, `violet-*`, `fuchsia-*`, `pink-*`, `indigo-*`, `rose-*`, `#5B3E86` (plum), `#9E3B52` (rose), `#5558B8` (indigo), `#6E56A8` (amethyst).
+
+## 2. Tipografi & bentuk
+
+- Font: **stack sistem Tailwind** (`font-sans`), tanpa webfont — sama seperti PA (`src/styles/fonts.css` PA kosong).
+- `html { font-size: 16px }`; `h1 2xl`, `h2 xl`, `h3 lg`, `h4 base`, weight **500**; `label`, `button`, `input` base 16px (dari `@layer base` PA di `theme.css`).
+- Radius: `rounded-xl` untuk tombol/input/menu, `rounded-2xl` untuk kartu & panel.
+- Animasi: `pa-bar-animate`, `pa-card-motion`, `pa-infographic-surface`, `pa-donut-hover`, `pa-funnel-tier`, `pa-dual-scroll-*` (`src/styles/animations.css`).
+
+## 3. Struktur aplikasi (`src/app/components/AppFrame.tsx`)
+
+- **Tanpa sidebar kiri.** Header 2 baris (sticky):
+  1. Logo Sambu Group (`Logo_Sambu_Group_transparent.png`, `h-8`) + label **SANTAN** + **menu utama horizontal** (`HeaderMenu`) + aksi kanan (`TopbarActions`: chip unit usaha, tahun siklus, notifikasi, toggle ID/EN, menu pengguna).
+  2. **Pill bar sub-modul** (`ModuleTabBar`, pola `ModuleRouteNav` PA) — tampil hanya bila halaman aktif punya sub-menu.
+- Konten: `main p-4 md:p-8`; footer `Copyright ©2026 Sambu Group`.
+- Menu mobile (`< lg`): tombol hamburger membuka daftar menu akordeon di bawah header.
+- Menu difilter per peran (`src/app/navigation/menuConfig.ts` → `menuTerlihat`); peran dari sesi (Fase Demo) / RBAC server (produksi).
+
+### Struktur menu
+`Dashboard` · `Ideation ▾` (Form Ideation, Penilaian Ideation, Cek Status Ide) · `Implementasi ▾` (Kanban, Tim Proyek, Aging Antrean) · `Charter & Penilaian ▾` (Project Charter, Presentasi & Sesi Panelis, Penilaian Akhir, Berita Acara) · `Hasil & Saving ▾` (Laporan Hasil, Verifikasi Saving) · `Poin & Hadiah ▾` (Buku Poin & Saldo, Katalog Hadiah, Penukaran, Koreksi Poin) · `Rekap & Ekspor ▾` (Rekap Capaian CI, Ekspor 16 Kolom POJS, Kirim ke POJS) · `Master ▾` (Karyawan, KPI, Pelatihan) · `Referensi ▾` (Dokumen & Template, Pengaturan & Pengingat, Kriteria Charter & Akhir) · **`Audit Trail`** (top-level, Komite/Administrator).
+
+## 4. Halaman Login (`src/app/pages/LoginPage.tsx` + `pages/login/*`)
+
+Format sama dengan PA:
+1. Latar putih + gambar peta dunia (`src/imports/image-3.png`, `w-[70%] opacity-60`, tengah).
+2. Logo Sambu Group `h-24` + tagline `SANTAN — CONTINUOUS IMPROVEMENT` (uppercase, `tracking-[0.22em]`, `#1A284F`).
+3. **Langkah 1 — Pilih unit usaha**: grid kartu (`max-w-[980px]`, 1/2/3 kolom), logo di dalam `clipPath: polygon(50% 6%, 94% 88%, 6% 88%)`, fallback ikon `Building2`, nama unit uppercase + badge kode unit.
+4. **Langkah 2 — Form**: kartu `max-w-[420px] bg-white/80 backdrop-blur-md rounded-2xl border border-white/80 px-8 py-8 shadow-xl`; isi **ID Karyawan** + **4 digit terakhir NIK** (D-08, FR-AUTH-001), tombol `bg-[#1A284F] hover:bg-[#131d3b] rounded-xl py-3`, toggle lihat PIN, banner galat amber, tombol “Ganti unit usaha”, tautan publik **Cek status ide saya**.
+5. Transisi `motion` (`AnimatePresence`, easing `[0.22,1,0.36,1]`) seperti PA.
+6. Produksi (Tahap 2): login diganti OTP Telegram/Email PA (FR-AUTH-006); sesi pindah ke cookie HttpOnly server.
+
+## 5. Unit usaha & aset brand
+
+- `src/app/data/unitUsaha.ts` — 8 unit dari master PA: `PSJ`, `PSG`, `PSKE` (Sambu Group); `RSUP IND`, `RSUP PKB`, `RSTM`, `GHS`, `RSUP ASD` (RSUP Group). Nilai `unit` = `companyUnit` PA → dipakai sebagai `UNIT USAHA` pada master karyawan & ekspor POJS (BR-709).
+- Logo unit: `src/imports/logo-ps.png`, `logo-rsup.png`, `logo-ghs.png`, `logo-rstm.png`; logo grup `Logo_Sambu_Group_transparent.png`, `Logo_SG.png`.
+- Favicon: `public/favicon.svg` + `public/favicon.png` (disalin dari PA) — dipasang lewat `index.html` (svg + png + apple-touch) dan `.figma/make/site.json` (`title`, `description`, `language`, `openGraph`).
+
+## 6. Kartu & infografis
+
+- Kerangka kartu statistik: `src/app/pages/DashboardPage.tsx` (tone tanpa ungu/pink, `pa-card-motion`, hover `-translate-y-1`, chip ikon beraksen, latar gradien lembut).
+- Dashboard final (FR-108) akan memakai `recharts` (belum dipasang): ide masuk vs dinilai per bulan, donut status proyek, funnel aging 3/6 bulan, saving terverifikasi vs target, leaderboard.
+- Warna seri grafik memakai `--chart-santan-1…8` (8 aspek QCDSMPEI), bukan `chart-1..5` bawaan.
+
+## 7. Verifikasi cepat
+
+1. Grep pola warna terlarang `(purple|violet|fuchsia|pink|indigo|rose)-[0-9]|#5B3E86|#9E3B52|#5558B8|#6E56A8` pada `src/**` → **0 hasil** (kata “ungu/pink” hanya boleh muncul di komentar/dokumen, bukan kelas/hex).
+2. `pnpm install && pnpm build` (atau `npx tsc --noEmit`) di terminal ber-Node 22 + pnpm 10.34.3, atau preview Figma Make (plugin memasang dependensi otomatis saat `package.json` berubah).
+3. Cek manual: `/login` → pilih unit → isi `ID Karyawan` + 4 digit terakhir → `/dashboard`; menu atas tampil; pill sub-menu muncul pada modul; `/audit-trail` hanya untuk Komite/Administrator.

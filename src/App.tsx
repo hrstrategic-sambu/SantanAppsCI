@@ -1,3 +1,10 @@
+import { LangProvider } from '@/app/context/LangContext'
+import AppRoutes from '@/app/routes'
+
 export default function App() {
-  return <div className="min-h-screen flex items-center justify-center"></div>
+  return (
+    <LangProvider>
+      <AppRoutes />
+    </LangProvider>
+  )
 }

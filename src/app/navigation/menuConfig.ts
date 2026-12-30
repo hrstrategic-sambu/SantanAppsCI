@@ -1,0 +1,183 @@
+import type { LucideIcon } from 'lucide-react'
+import {
+  BookOpen,
+  ClipboardCheck,
+  ClipboardList,
+  Database,
+  FileSpreadsheet,
+  History,
+  LayoutDashboard,
+  Lightbulb,
+  ListTodo,
+  Trophy,
+} from 'lucide-react'
+
+/** Peran aplikasi SANTAN (PR-102, BR-105) — sama dengan enum `peran_aplikasi` di database. */
+export type Peran =
+  | 'KARYAWAN'
+  | 'PIC_DEPARTEMEN'
+  | 'CI_ADVOCATE'
+  | 'PANELIS'
+  | 'KOMITE'
+  | 'FINANCE'
+  | 'ADMINISTRATOR'
+
+export interface MenuAnak {
+  labelKey: string
+  to: string
+  peran?: Peran[]
+}
+
+export interface MenuUtama {
+  id: string
+  labelKey: string
+  /** Diisi bila menu langsung menuju halaman (tanpa sub-menu). */
+  to?: string
+  icon: LucideIcon
+  peran?: Peran[]
+  anak?: MenuAnak[]
+}
+
+/**
+ * Struktur menu utama (menu bar di header) + sub-menu dropdown.
+ * Dipetakan dari BRD F-01…F-19; menu "Audit Trail" berdiri sendiri di level atas (FR-104).
+ */
+export const MENU_UTAMA: MenuUtama[] = [
+  { id: 'dashboard', labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard },
+  {
+    id: 'ideation',
+    labelKey: 'nav.ideation',
+    icon: Lightbulb,
+    anak: [
+      { labelKey: 'nav.ideation.form', to: '/ideation/form' },
+      {
+        labelKey: 'nav.ideation.penilaian',
+        to: '/ideation/penilaian',
+        peran: ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],
+      },
+      { labelKey: 'nav.ideation.status', to: '/ideation/status' },
+    ],
+  },
+  {
+    id: 'implementasi',
+    labelKey: 'nav.implementasi',
+    icon: ListTodo,
+    peran: ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],
+    anak: [
+      { labelKey: 'nav.implementasi.kanban', to: '/implementasi/kanban' },
+      { labelKey: 'nav.implementasi.tim', to: '/implementasi/tim' },
+      { labelKey: 'nav.implementasi.aging', to: '/implementasi/aging' },
+    ],
+  },
+  {
+    id: 'charter',
+    labelKey: 'nav.charter',
+    icon: ClipboardList,
+    peran: ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'PANELIS', 'KOMITE'],
+    anak: [
+      { labelKey: 'nav.charter.charter', to: '/charter/project-charter' },
+      { labelKey: 'nav.charter.presentasi', to: '/charter/presentasi' },
+      { labelKey: 'nav.charter.penilaianAkhir', to: '/charter/penilaian-akhir' },
+      { labelKey: 'nav.charter.beritaAcara', to: '/charter/berita-acara' },
+    ],
+  },
+  {
+    id: 'hasil',
+    labelKey: 'nav.hasil',
+    icon: ClipboardCheck,
+    peran: ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE', 'FINANCE'],
+    anak: [
+      { labelKey: 'nav.hasil.laporan', to: '/hasil/laporan' },
+      {
+        labelKey: 'nav.hasil.verifikasi',
+        to: '/hasil/verifikasi',
+        peran: ['KOMITE', 'FINANCE'],
+      },
+    ],
+  },
+  {
+    id: 'poin',
+    labelKey: 'nav.poin',
+    icon: Trophy,
+    anak: [
+      { labelKey: 'nav.poin.buku', to: '/poin/buku' },
+      { labelKey: 'nav.poin.katalog', to: '/poin/katalog' },
+      { labelKey: 'nav.poin.penukaran', to: '/poin/penukaran' },
+      { labelKey: 'nav.poin.koreksi', to: '/poin/koreksi', peran: ['KOMITE'] },
+    ],
+  },
+  {
+    id: 'rekap',
+    labelKey: 'nav.rekap',
+    icon: FileSpreadsheet,
+    peran: ['KOMITE', 'ADMINISTRATOR'],
+    anak: [
+      { labelKey: 'nav.rekap.rekap', to: '/rekap/capaian' },
+      { labelKey: 'nav.rekap.ekspor', to: '/rekap/ekspor' },
+      { labelKey: 'nav.rekap.kirim', to: '/rekap/kirim' },
+    ],
+  },
+  {
+    id: 'master',
+    labelKey: 'nav.master',
+    icon: Database,
+    peran: ['ADMINISTRATOR', 'KOMITE'],
+    anak: [
+      { labelKey: 'nav.master.karyawan', to: '/master/karyawan' },
+      { labelKey: 'nav.master.kpi', to: '/master/kpi' },
+      { labelKey: 'nav.master.pelatihan', to: '/master/pelatihan' },
+    ],
+  },
+  {
+    id: 'referensi',
+    labelKey: 'nav.referensi',
+    icon: BookOpen,
+    peran: ['ADMINISTRATOR', 'KOMITE'],
+    anak: [
+      { labelKey: 'nav.referensi.dokumen', to: '/referensi/dokumen' },
+      { labelKey: 'nav.referensi.pengaturan', to: '/referensi/pengaturan' },
+      { labelKey: 'nav.referensi.kriteria', to: '/referensi/kriteria' },
+    ],
+  },
+  {
+    id: 'audit',
+    labelKey: 'nav.audit',
+    to: '/audit-trail',
+    icon: History,
+    peran: ['KOMITE', 'ADMINISTRATOR'],
+  },
+]
+
+function bolehAkses(peranDimiliki: Peran[], butuh?: Peran[]): boolean {
+  if (!butuh || butuh.length === 0) return true
+  return butuh.some((p) => peranDimiliki.includes(p))
+}
+
+/** Filter menu sesuai peran pengguna (BR-102/BR-105). */
+export function menuTerlihat(peranDimiliki: Peran[], daftar: MenuUtama[] = MENU_UTAMA): MenuUtama[] {
+  return daftar
+    .filter((m) => bolehAkses(peranDimiliki, m.peran))
+    .map((m) => ({
+      ...m,
+      anak: m.anak?.filter((a) => bolehAkses(peranDimiliki, a.peran)),
+    }))
+    .filter((m) => Boolean(m.to) || (m.anak ? m.anak.length > 0 : false))
+}
+
+/** Semua rute anak (untuk registrasi placeholder route). */
+export function semuaRuteMenu(): { to: string; labelKey: string }[] {
+  const hasil: { to: string; labelKey: string }[] = []
+  for (const m of MENU_UTAMA) {
+    if (m.to) hasil.push({ to: m.to, labelKey: m.labelKey })
+    for (const a of m.anak ?? []) hasil.push({ to: a.to, labelKey: a.labelKey })
+  }
+  return hasil
+}
+
+/** Sub-menu (pill bar) yang relevan untuk pathname aktif. */
+export function tabUntukPath(pathname: string, peranDimiliki: Peran[]): MenuAnak[] {
+  const menu = menuTerlihat(peranDimiliki).find((m) =>
+    (m.anak ?? []).some((a) => pathname === a.to || pathname.startsWith(`${a.to}/`)),
+  )
+  return menu?.anak ?? []
+}
