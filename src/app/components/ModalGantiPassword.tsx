@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, Eye, EyeOff, KeyRound, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/app/utils/cn'
@@ -62,9 +63,9 @@ export default function ModalGantiPassword({ sesi, onClose, onBerhasilLogout }: 
     }
   }
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="judul-modal-ganti-pw"
@@ -204,6 +205,7 @@ export default function ModalGantiPassword({ sesi, onClose, onBerhasilLogout }: 
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
