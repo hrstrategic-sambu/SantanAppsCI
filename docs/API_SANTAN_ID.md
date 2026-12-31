@@ -28,6 +28,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `GET` | `/api/auth/sesi` | FR-AUTH-002, FR-RBAC-002 | `api/auth/sesi.ts` |
 | `GET` | `/api/audit` | FR-AUDIT-003 | `api/audit/index.ts` |
 | `GET` | `/api/master/karyawan` | FR-MK-007 | `api/master/karyawan/index.ts` |
+| `POST` | `/api/master/karyawan/unggah` | FR-MK-001…004 (PR-201) | `api/master/karyawan/unggah/index.ts` |
+| `GET` | `/api/master/karyawan/unggah/{id}/gagal` | FR-MK-003 | `api/master/karyawan/unggah/[id]/gagal.ts` |
 | `GET` | `/api/master/kpi` | PR-202 | `api/master/kpi/index.ts` |
 | `PATCH` | `/api/master/kpi/{kode}` | PR-202 | `api/master/kpi/[kode].ts` |
 | `GET` | `/api/pengaturan` | PR-105 | `api/pengaturan/index.ts` |
@@ -62,6 +64,7 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 |---|---|
 | `audit.baca`, `audit.ekspor` | KOMITE, ADMINISTRATOR |
 | `master_karyawan.baca`, `master_karyawan.ubah` | ADMINISTRATOR |
+| `master_karyawan.unggah` | ADMINISTRATOR |
 | `master_kpi.baca` | KOMITE, ADMINISTRATOR, CI_ADVOCATE |
 | `master_kpi.ubah` | KOMITE, ADMINISTRATOR |
 | `pengaturan.baca`, `pengaturan.ubah` | KOMITE, ADMINISTRATOR |
@@ -95,6 +98,15 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `POST /api/charter/{idea_code}` — body `{ business_case, peluang_masalah, goal_statement, project_scope, target_selesai, target_mulai?, milestone?, link_presentasi? }` (tanggal `YYYY-MM-DD`). Kolom wajib kosong / tanggal salah → `E-CHT-001`; `target_mulai > target_selesai` → `E-VAL-001`. Buat → `versi = 1`; perbarui → `versi + 1` (revisi). Audit `CHARTER/BUAT|UBAH` (gagal ⇒ perubahan dibatalkan).
 - `POST /api/charter/{idea_code}/presentasi` — body `{ presentasi_ke?, tanggal_presentasi?, skor: [{ kriteria_kode, skor }], keputusan, catatan? }`. Seluruh pilar aktif wajib diskor 1–5 (`E-VAL-001` + daftar `belum_diskor`/`skor_tidak_sah`); `nilai_pilar = bobot × skor × 20`, `total_skor = Σ` (BR-403); `status_skor` dari ambang `pengaturan_sistem` (85 / 70 / 50 → `APPROVED_HIGH_POTENTIAL` / `APPROVED_STANDARD` / `REVISED` / `REJECTED_DROP`, BR-404); `keputusan` ∈ DIJADWALKAN · DISETUJUI · REVISI · DITOLAK. `presentasi_ke` kosong → otomatis `maks + 1` (maks 20). Upsert per (ide, ke-n) (BR-405). Balasan menyertakan `rincian` pilar + `gerbang_dijalankan` (`diperlukan`, `terbuka` = QCC/QCP **dan** keputusan `DISETUJUI`) — inilah yang dibaca endpoint `POST /api/implementasi/{idea_code}/status` untuk `E-IMP-005`. Audit `CHARTER/PRESENTASI` (gagal ⇒ data dipulihkan).
 - Catatan: keputusan presentasi di endpoint ini diisi oleh peran `PANELIS` atau `KOMITE` (asumsi tata kelola; FRD tidak mengunci aktor per-field). `nilai_panelis` per panelis (G3) belum dipakai — endpoint ini menyimpan agregat `charter_presentasi`.
+
+### Master karyawan — unggah (gelombang 2c)
+
+- `POST /api/master/karyawan/unggah` — body JSON `{ nama_berkas, isi_base64, catatan? }` (`.xlsx` / `.xls` / `.csv` dalam base64; batas 4 MB agar aman terhadap limit payload Vercel ≈ 4,5 MB). Header dipetakan **berdasarkan nama** (case-insensitive, 19 kolom FR-MK-001, kolom tak dikenal diabaikan); header wajib hilang → `E-MK-001` + `kolom_hilang`.
+- Validasi baris: `E-MK-002` (kolom wajib kosong), `E-MK-003` (ID Karyawan duplikat di berkas + baris asal), `E-MK-004` (tanggal `Joindate`/`Tgl Efektif` bukan `DD/MM/YYYY` valid), `E-MK-005` (email tidak valid), `E-MK-006` (Unit Usaha kosong — D-01), `E-MK-007` (Status Karyawan kosong), `E-MK-008` (panjang melebihi batas `id_karyawan` 64 / `nama` 255 / `unit_usaha` 128).
+- Baris gagal → `master_karyawan_unggah_gagal` (nomor baris, alasan `KODE: pesan`, isi baris asli JSON). Baris valid → upsert per `id_karyawan` (`unggah_id`, `diperbarui_oleh`; **kolom peran tidak pernah disentuh unggahan**, FR-MK-004). Log `master_karyawan_unggah` (nama berkas, ukuran, jumlah baris/diterima/ditolak). Audit `MASTER_KARYAWAN/UNGGAH` + per karyawan `TAMBAH`/`UBAH` (hanya kolom yang berubah; tanpa perubahan → tidak ada baris audit).
+- Balasan: `{ unggah_id, nama_berkas, jumlah_baris, jumlah_diterima, jumlah_ditolak, gagal: [{ nomor_baris, kode, alasan }], unduh_gagal, audit }`.
+- `GET /api/master/karyawan/unggah/{id}/gagal` — CSV `Nomor Baris, Alasan, <kolom isi baris>` (Content-Disposition attachment). Izin `master_karyawan.baca`.
+- Asumsi & batasan: kegagalan DB saat upsert → `E-MK-010` + baris log unggah ditandai `E-MK-010` (tanpa rollback penuh karena REST tanpa transaksi gabungan); baris yang sudah ter-upsert sebelum kegagalan perlu diunggah ulang (idempoten karena upsert per ID); `peran_ci` otomatis (D-02) belum dihitung mesin aturan — `peran_ci` masih diisi lewat `POST /api/akses/peran` / rencana fungsi DB.
 
 ## 3. Format galat
 
@@ -144,4 +156,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN (FR-MK-002/004, E-MK-*), draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.

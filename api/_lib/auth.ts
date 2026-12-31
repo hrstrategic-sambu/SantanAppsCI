@@ -162,6 +162,7 @@ const IZIN: Record<string, Peran[]> = {
   'audit.ekspor': ['KOMITE', 'ADMINISTRATOR'],
   'master_karyawan.baca': ['ADMINISTRATOR'],
   'master_karyawan.ubah': ['ADMINISTRATOR'],
+  'master_karyawan.unggah': ['ADMINISTRATOR'],
   'master_kpi.baca': ['KOMITE', 'ADMINISTRATOR', 'CI_ADVOCATE'],
   'master_kpi.ubah': ['KOMITE', 'ADMINISTRATOR'],
   'pengaturan.baca': ['KOMITE', 'ADMINISTRATOR'],
