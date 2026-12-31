@@ -6,6 +6,7 @@ import HeaderMenu from '@/app/components/HeaderMenu'
 import ModuleTabBar from '@/app/components/ModuleTabBar'
 import TopbarActions from '@/app/components/TopbarActions'
 import { bacaSesi, hapusSesi } from '@/app/auth/session'
+import { logoutServer } from '@/app/auth/api'
 import { menuTerlihat, tabUntukPath } from '@/app/navigation/menuConfig'
 import { useLang } from '@/app/context/LangContext'
 import { cn } from '@/app/utils/cn'
@@ -30,6 +31,8 @@ export default function AppFrame() {
   const menu = menuTerlihat(sesi.peran)
 
   const keluar = () => {
+    // Cabut sesi server (FR-AUTH-003); kegagalan jaringan tidak menghalangi keluar lokal.
+    void logoutServer()
     hapusSesi()
     navigate('/login', { replace: true })
   }

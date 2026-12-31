@@ -1,0 +1,111 @@
+# Server `/api` SANTAN — Implementasi & Kontrak (Fase Demo)
+
+Rujukan: `FRD_SANTAN_ID.md` §3.1 (FR-AUTH), §3.2 (FR-RBAC), §3.3 (FR-AUDIT), §5 (kontrak), §6 (kode galat).
+
+## 1. Arsitektur
+
+- **Vercel Serverless Functions** di folder `api/` (runtime Node; berkas `_lib/*` bukan rute karena berawalan `_`).
+- Semua akses database melalui **`service_role`** (`api/_lib/supabase.ts`). RLS 49/49 default-deny + tidak ada hak `anon`, sehingga data hanya bisa dibaca/ditulis server (BR-106, FR-RBAC-003).
+- Sesi = cookie **`santan_sesi`** (`HttpOnly; Secure; SameSite=Lax; Path=/`, 8 jam). Nilai cookie = token acak 32 byte (base64url); database hanya menyimpan `sha256(token)` di `sesi_pengguna.token_hash` (BR-809, D-08).
+- `vercel.json` me-rewrite semua path selain `/api/*` ke `/index.html` (SPA React Router), sehingga `/api` tidak pernah tertimpa.
+
+### Variabel lingkungan (`.env.example`)
+
+| Nama | Isi |
+|---|---|
+| `SUPABASE_URL` | `https://vwccjyjsrbtdvfnnxurn.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | service role key dari Dashboard Supabase — **tanpa awalan `VITE_`/`NEXT_PUBLIC_`** |
+| `NODE_ENV` | diisi Vercel (`production`) → atribut `Secure` pada cookie aktif |
+
+Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environment Variables.
+
+## 2. Endpoint terpasang (`api/**`)
+
+| Method | Path | FR | Berkas |
+|---|---|---|---|
+| `POST` | `/api/auth/login` | FR-AUTH-001 | `api/auth/login.ts` |
+| `POST` | `/api/auth/logout` | FR-AUTH-003 | `api/auth/logout.ts` |
+| `GET` | `/api/auth/sesi` | FR-AUTH-002, FR-RBAC-002 | `api/auth/sesi.ts` |
+| `GET` | `/api/audit` | FR-AUDIT-003 | `api/audit/index.ts` |
+| `GET` | `/api/master/karyawan` | FR-MK-007 | `api/master/karyawan/index.ts` |
+| `GET` | `/api/master/kpi` | PR-202 | `api/master/kpi/index.ts` |
+| `PATCH` | `/api/master/kpi/{kode}` | PR-202 | `api/master/kpi/[kode].ts` |
+| `GET` | `/api/pengaturan` | PR-105 | `api/pengaturan/index.ts` |
+| `PATCH` | `/api/pengaturan/{kunci}` | PR-105 | `api/pengaturan/[kunci].ts` |
+| `GET`·`POST`·`PATCH` | `/api/akses/peran` | FR-RBAC-005 | `api/akses/peran.ts` |
+
+### Alur `POST /api/auth/login` (FR-AUTH-001)
+1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
+2. `aktif = false` → `E-AUTH-002` (sebab `karyawan_nonaktif`).
+3. `pengguna_aplikasi.aktif = false` → `E-AUTH-002` (sebab `akun_nonaktif`).
+4. PIN: bila `pengguna_aplikasi.pin_hash` terisi → bandingkan `sha256(pin)`; bila kosong → bandingkan **4 karakter terakhir `id_karyawan`** (D-08). Salah → `E-AUTH-003`.
+5. Token acak 32 byte; `sesi_pengguna.token_hash = sha256(token)`, `kedaluwarsa_pada = now() + 8 jam`, isi `ip` + `user_agent`.
+6. Cookie `santan_sesi` diset (HttpOnly, Secure saat produksi, SameSite=Lax).
+7. `pengguna_aplikasi` dibuat otomatis (`aktif = true`) bila belum ada (FR-AUTH-005).
+8. Audit `AUTH/MASUK`; setiap kegagalan dicatat `AUTH/GAGAL_MASUK` + alasan.
+
+### Validasi sesi (FR-AUTH-002/004)
+`wajibSesi()`: cookie → `sha256` → `sesi_pengguna` dengan `dicabut_pada is null` dan `kedaluwarsa_pada > now()`. Valid → perpanjangan geser s.d. maksimum **12 jam sejak `dibuat_pada`** (cookie diperbarui). Lalu memuat `master_karyawan` (aktif?) + `pengguna_peran` aktif → **peran + cakupan** (`semua_departemen`, gabungan `cakupan_divisi[]`/`cakupan_departemen[]`; Komite & Administrator otomatis semua departemen).
+
+### Matriks izin server (`api/_lib/auth.ts → IZIN`)
+
+| Aksi | Peran diizinkan |
+|---|---|
+| `audit.baca`, `audit.ekspor` | KOMITE, ADMINISTRATOR |
+| `master_karyawan.baca`, `master_karyawan.ubah` | ADMINISTRATOR |
+| `master_kpi.baca` | KOMITE, ADMINISTRATOR, CI_ADVOCATE |
+| `master_kpi.ubah` | KOMITE, ADMINISTRATOR |
+| `pengaturan.baca`, `pengaturan.ubah` | KOMITE, ADMINISTRATOR |
+| `akses.kelola` | ADMINISTRATOR |
+
+Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
+
+## 3. Format galat
+
+```json
+{ "error": { "kode": "E-RBAC-001", "pesan": "Tidak berwenang atas aksi ini", "detail": { "aksi": "audit.baca" } } }
+```
+
+| Kode | HTTP | Kapan |
+|---|---|---|
+| `E-AUTH-001` | 401 | `id_karyawan` tidak ada di master |
+| `E-AUTH-002` | 403 | karyawan / akun aplikasi nonaktif |
+| `E-AUTH-003` | 401 | 4 digit NIK salah |
+| `E-AUTH-004` | 401 | cookie hilang / kedaluwarsa / dicabut (cookie ikut dihapus) |
+| `E-RBAC-001` | 403 | peran tidak memenuhi matriks izin |
+| `E-AUDIT-001` | 500 | gagal menulis `audit_trail` (perubahan dikompensasi/dibalik) |
+| `E-SET-001` | 400 | tipe `nilai` parameter tidak sesuai tipe tersimpan |
+| `E-KPI-001` | 409 | Σ BOBOT per PERAN ≠ 1,00 (ditolak trigger DB) |
+| `E-KPI-003` | 422 | `TARGET` ≤ 0 |
+| `E-VAL-001` | 400 | body/kueri tidak valid, atau metode tidak didukung (405 + header `Allow`) |
+| `E-SRV-001` | 500 | galat database tak terduga |
+
+## 4. Audit & atomisitas (FR-AUDIT-001)
+
+- Setiap endpoint mutasi menulis `audit_trail` lewat `catatAudit()` (`api/_lib/audit.ts`) dengan `nilai_sebelum` → `nilai_sesudah` hanya untuk kolom yang berubah.
+- Karena REST Supabase tidak dapat membungkus dua pernyataan dalam satu transaksi, endpoint mutasi memakai **kompensasi**: bila penulisan audit gagal, perubahan dibalik lalu dibalas `E-AUDIT-001`.
+- Rencana penyempurnaan: memindahkan pola "ubah + audit" ke fungsi `plpgsql` (mis. `santan_ubah_kpi(...)`) agar benar-benar satu transaksi.
+
+## 5. Integrasi frontend
+
+- `src/app/auth/api.ts` — `loginServer()`, `sesiServer()`, `logoutServer()`; mendeteksi `/api` tidak tersedia (balasan bukan JSON, mis. preview Figma Make) → `{ offline: true }`.
+- `FormLogin` memanggil `/api/auth/login`; bila offline → jatuh ke **mode demo lokal** (`pinSesuaiDemo`, sesi `localStorage`). Bila server menolak → pesan galat server ditampilkan apa adanya.
+- `AppFrame` memanggil `/api/auth/logout` saat pengguna keluar (tidak ditunggu; keluar lokal tetap jalan).
+
+## 6. Uji manual (contoh)
+
+```powershell
+# 1) login (ganti ID dengan karyawan aktif di master_karyawan)
+curl -i -X POST http://localhost:3000/api/auth/login -H "Content-Type: application/json" `
+  -d '{\"id_karyawan\":\"20180123\",\"pin\":\"0123\"}'
+
+# 2) sesi (pakai cookie dari Set-Cookie langkah 1)
+curl -i http://localhost:3000/api/auth/sesi -H "Cookie: santan_sesi=<token>"
+
+# 3) audit (butuh peran KOMITE/ADMINISTRATOR)
+curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan_sesi=<token>"
+```
+
+## 7. Belum diimplementasikan (gelombang berikutnya)
+
+`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN, `POST /api/ide`, `POST /api/ide/{idea_code}/nilai`, `GET /api/ide/status` (publik), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.

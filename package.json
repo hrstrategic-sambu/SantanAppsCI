@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "check:palette": "node scripts/check-palette.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.58.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.487.0",
@@ -31,6 +33,7 @@
     "tailwindcss": "^4.0.0",
     "@tailwindcss/vite": "^4.0.0",
     "oxfmt": "^0.76.0",
+    "@vercel/node": "^5.1.0",
     "typescript": "^5.7.0",
     "vite": "^8.1.7"
   }

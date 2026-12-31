@@ -6,6 +6,7 @@ import { useLang } from '@/app/context/LangContext'
 import { cn } from '@/app/utils/cn'
 import type { UnitUsaha } from '@/app/data/unitUsaha'
 import { PERAN_DEMO, pinSesuaiDemo, simpanSesi } from '@/app/auth/session'
+import { loginServer } from '@/app/auth/api'
 
 /** Langkah 2 login (format PA): kartu form `max-w-[420px] bg-white/80 backdrop-blur-md rounded-2xl`. */
 export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKembali: () => void }) {
@@ -15,20 +16,38 @@ export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKemb
   const [pin, setPin] = useState('')
   const [lihatPin, setLihatPin] = useState(false)
   const [galat, setGalat] = useState('')
+  const [memproses, setMemproses] = useState(false)
 
-  const kirim = (e: FormEvent) => {
+  const kirim = async (e: FormEvent) => {
     e.preventDefault()
     const id = idKaryawan.trim()
     if (id.length < 4) {
       setGalat(t('login.errId'))
       return
     }
-    if (!pinSesuaiDemo(id, pin)) {
+    if (pin.length !== 4) {
       setGalat(t('login.errPin'))
       return
     }
-    // Fase Demo (D-08): sesi internal; produksi memakai cookie HttpOnly + verifikasi server (FR-AUTH-001).
-    simpanSesi({ idKaryawan: id, nama: id, unit: unit.unit, peran: PERAN_DEMO })
+
+    setMemproses(true)
+    // Server /api/auth/login (FR-AUTH-001). Bila /api tidak tersedia (preview statis) → mode demo lokal.
+    const hasil = await loginServer(id, pin)
+    if (hasil.ok) {
+      const p = hasil.data.pengguna
+      simpanSesi({ idKaryawan: p.id_karyawan, nama: p.nama, unit: p.unit_usaha, peran: p.peran })
+    } else if (hasil.offline) {
+      if (!pinSesuaiDemo(id, pin)) {
+        setMemproses(false)
+        setGalat(t('login.errPin'))
+        return
+      }
+      simpanSesi({ idKaryawan: id, nama: id, unit: unit.unit, peran: PERAN_DEMO })
+    } else {
+      setMemproses(false)
+      setGalat(hasil.pesan)
+      return
+    }
     navigate('/dashboard', { replace: true })
   }
 
@@ -117,8 +136,10 @@ export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKemb
 
         <button
           type="submit"
+          disabled={memproses}
           className={cn(
-            'flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#1A284F] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#131d3b]',
+            'flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#1A284F] py-3 text-sm font-semibold text-white transition-colors',
+            memproses ? 'cursor-not-allowed opacity-60' : 'hover:bg-[#131d3b]',
           )}
         >
           <LogIn className="h-4 w-4" />
