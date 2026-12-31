@@ -7,6 +7,7 @@ type EntriKamus = { id: string; en: string }
 const KAMUS: Record<string, EntriKamus> = {
   'app.tagline': { id: 'SANTAN - PORTAL IDE DAN INOVASI', en: 'SANTAN - PORTAL IDE DAN INOVASI' },
   'nav.dashboard': { id: 'Dashboard', en: 'Dashboard' },
+  'nav.profil': { id: 'Profil', en: 'Profile' },
   'nav.ideation': { id: 'Ideation', en: 'Ideation' },
   'nav.implementasi': { id: 'Implementasi', en: 'Implementation' },
   'nav.charter': { id: 'Charter & Penilaian', en: 'Charter & Assessment' },

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Bell, ChevronDown, KeyRound, LogOut, User } from 'lucide-react'
 import { cn } from '@/app/utils/cn'
 import { useLang } from '@/app/context/LangContext'
@@ -18,6 +19,7 @@ function inisial(nama: string): string {
 
 export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLogout: () => void }) {
   const { lang, setLang, t } = useLang()
+  const navigate = useNavigate()
   const [profilTerbuka, setProfilTerbuka] = useState(false)
   const [modalGantiPw, setModalGantiPw] = useState(false)
   const profilRef = useRef<HTMLDivElement>(null)
@@ -117,7 +119,10 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => setProfilTerbuka(false)}
+                onClick={() => {
+                  setProfilTerbuka(false)
+                  navigate('/profil')
+                }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-[#F4F6FC]"
               >
                 <User className="h-4 w-4 text-slate-400" />

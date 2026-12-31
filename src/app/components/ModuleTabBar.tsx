@@ -127,7 +127,7 @@ export default function ModuleTabBar({ tabs }: { tabs: MenuAnak[] }) {
                         to={sub.to}
                         className={({ isActive }) =>
                           cn(
-                            'whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[9px] font-semibold transition-all duration-200',
+                            'whitespace-nowrap rounded-full border px-[11px] py-[3px] text-[10px] font-semibold transition-all duration-200',
                             isActive ? warna.subAktif : warna.subNonaktif,
                           )
                         }

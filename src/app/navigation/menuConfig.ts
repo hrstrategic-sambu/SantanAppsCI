@@ -11,6 +11,7 @@ import {
   ListTodo,
   Settings,
   Trophy,
+  UserRound,
 } from 'lucide-react'
 
 /** Peran aplikasi SANTAN (PR-102, BR-105) — sama dengan enum `peran_aplikasi` di database. */
@@ -48,6 +49,7 @@ export interface MenuUtama {
  */
 export const MENU_UTAMA: MenuUtama[] = [
   { id: 'dashboard', labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard, iconColor: '#4E5680' },
+  { id: 'profil', labelKey: 'nav.profil', to: '/profil', icon: UserRound, iconColor: '#1E6091' },
   {
     id: 'ideation',
     labelKey: 'nav.ideation',

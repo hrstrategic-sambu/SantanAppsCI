@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AppFrame from '@/app/components/AppFrame'
 import LoginPage from '@/app/pages/LoginPage'
 import DashboardPage from '@/app/pages/DashboardPage'
+import ProfilPage from '@/app/pages/ProfilPage'
 import AuditTrailPage from '@/app/pages/AuditTrailPage'
 import CekStatusPage from '@/app/pages/CekStatusPage'
 import MasterKaryawanPage from '@/app/pages/MasterKaryawanPage'
@@ -30,6 +31,7 @@ import { semuaRuteMenu } from '@/app/navigation/menuConfig'
 /** Rute yang sudah punya halaman khusus; sisanya memakai PlaceholderPage. */
 const RUTE_KHUSUS = new Set([
   '/dashboard',
+  '/profil',
   '/audit-trail',
   '/master/karyawan',
   '/ideation/form',
@@ -67,6 +69,7 @@ export default function AppRoutes() {
         <Route element={<AppFrame />}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/profil" element={<ProfilPage />} />
           <Route path="/audit-trail" element={<AuditTrailPage />} />
           <Route path="/master/karyawan" element={<MasterKaryawanPage />} />
           <Route path="/ideation/form" element={<IdeationFormPage />} />

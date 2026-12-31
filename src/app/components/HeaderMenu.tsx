@@ -1,7 +1,7 @@
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation } from "react-router";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/app/utils/cn";
 import { useLang } from "@/app/context/LangContext";
 import { menuTerlihat, type Peran } from "@/app/navigation/menuConfig";
@@ -11,10 +11,12 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
   const { t } = useLang();
   const lokasi = useLocation();
   const [terbuka, setTerbuka] = useState<string | null>(null);
+  const [subTerbuka, setSubTerbuka] = useState<string | null>(null);
   const wadahRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setTerbuka(null);
+    setSubTerbuka(null);
   }, [lokasi.pathname]);
 
   useEffect(() => {
@@ -93,7 +95,15 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
           <div
             key={m.id}
             className="relative"
-            onMouseLeave={() => setTerbuka(null)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") setTerbuka(m.id);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType === "mouse") {
+                setTerbuka(null);
+                setSubTerbuka(null);
+              }
+            }}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget)) setTerbuka(null);
             }}
@@ -102,43 +112,80 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
               type="button"
               aria-expanded={buka}
               className={kelas}
-              onPointerEnter={(e) => {
-                if (e.pointerType === "mouse") setTerbuka(m.id);
-              }}
               onClick={(e) => setTerbuka(buka && !e.currentTarget.matches(":hover") ? null : m.id)}
             >
               {isi}
             </button>
+            <AnimatePresence>
             {buka && (
               <motion.div
-                initial={reduced ? false : { opacity: 0, y: -5 }}
+                initial={reduced ? false : { opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: reduced ? 0 : 0.14, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
-                  "absolute top-full z-50 w-60 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-xl",
+                  "absolute top-full z-50 w-64 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-xl before:absolute before:inset-x-0 before:-top-2 before:h-2",
                   index >= menu.length - 2 ? "right-0" : "left-0",
                 )}
               >
-                {m.anak.map((a) => (
-                  <NavLink
-                    key={a.to}
-                    to={a.to}
-                    onClick={() => setTerbuka(null)}
-                    className={({ isActive }) =>
-                      cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-150",
-                        isActive
-                          ? "bg-[#1A284F] text-white"
-                          : "text-slate-700 hover:bg-[#E5EDF8] hover:text-[#17294f]",
-                      )
-                    }
-                  >
-                    <span className="size-1.5 rounded-full" style={{ backgroundColor: warna }} />
-                    {t(a.labelKey)}
-                  </NavLink>
-                ))}
+                {m.anak.map((a) => {
+                  const punyaAnak = Boolean(a.anak?.length);
+                  const subBuka = subTerbuka === a.to;
+                  const kelasItem = cn(
+                    "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition-all duration-150",
+                    lokasi.pathname === a.to || lokasi.pathname.startsWith(`${a.to}/`)
+                      ? "bg-[#1A284F] text-white"
+                      : "text-slate-700 hover:bg-[#E5EDF8] hover:text-[#17294f]",
+                  );
+                  return (
+                    <div key={a.to} onPointerEnter={() => setSubTerbuka(punyaAnak ? a.to : null)}>
+                      {punyaAnak ? (
+                        <button type="button" aria-expanded={subBuka} className={kelasItem} onClick={() => setSubTerbuka(subBuka ? null : a.to)}>
+                          <span className="size-1.5 rounded-full" style={{ backgroundColor: warna }} />
+                          <span className="flex-1">{t(a.labelKey)}</span>
+                          <ChevronRight size={14} className={cn("transition-transform duration-200", subBuka && "rotate-90")} />
+                        </button>
+                      ) : (
+                        <NavLink to={a.to} onClick={() => setTerbuka(null)} className={kelasItem}>
+                          <span className="size-1.5 rounded-full" style={{ backgroundColor: warna }} />
+                          {t(a.labelKey)}
+                        </NavLink>
+                      )}
+                      <AnimatePresence initial={false}>
+                        {subBuka && (
+                          <motion.div
+                            initial={reduced ? false : { height: 0, opacity: 0 }}
+                            animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: reduced ? 0 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+                            className="overflow-hidden"
+                          >
+                            <div className="ml-5 mt-1 space-y-0.5 border-l border-slate-200 pl-2">
+                              {a.anak?.map((s) => (
+                                <NavLink
+                                  key={s.to}
+                                  to={s.to}
+                                  onClick={() => setTerbuka(null)}
+                                  className={({ isActive }) =>
+                                    cn(
+                                      "block rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+                                      isActive ? "bg-[#E5EDF8] text-[#17294f]" : "text-slate-600 hover:bg-[#F0F5FB] hover:text-[#17294f]",
+                                    )
+                                  }
+                                >
+                                  {t(s.labelKey)}
+                                </NavLink>
+                              ))}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  );
+                })}
               </motion.div>
             )}
+            </AnimatePresence>
           </div>
         );
       })}
