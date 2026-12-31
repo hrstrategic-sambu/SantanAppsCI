@@ -33,6 +33,9 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `GET` | `/api/pengaturan` | PR-105 | `api/pengaturan/index.ts` |
 | `PATCH` | `/api/pengaturan/{kunci}` | PR-105 | `api/pengaturan/[kunci].ts` |
 | `GET`·`POST`·`PATCH` | `/api/akses/peran` | FR-RBAC-005 | `api/akses/peran.ts` |
+| `GET`·`POST` | `/api/ide` | FR-IDE-001, FR-IDE-002 (PR-301) | `api/ide/index.ts` |
+| `POST` | `/api/ide/{idea_code}/nilai` | FR-IDE-005 (PR-303) | `api/ide/[idea_code]/nilai.ts` |
+| `GET` | `/api/ide/status` (publik) | FR-IDE-004 | `api/ide/status.ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -57,8 +60,16 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `master_kpi.ubah` | KOMITE, ADMINISTRATOR |
 | `pengaturan.baca`, `pengaturan.ubah` | KOMITE, ADMINISTRATOR |
 | `akses.kelola` | ADMINISTRATOR |
+| `ide.nilai` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE (+ cek cakupan departemen ide) |
 
 Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
+
+### Ideation (gelombang 2a)
+
+- `POST /api/ide` — body `{ judul, scope_area?, deskripsi_kondisi, dampak_masalah, penyebab_akar_masalah, usulan_perbaikan, perkiraan_biaya?, target:[{aspek,target}], dokumentasi?:[{path_storage,nama_berkas,ukuran_byte,tipe_mime}] }`. NIK = pengguna sesi; nama/unit/divisi/departemen dari `master_karyawan` (BR-206). Target ≥ 1 aspek QCDSMPEI; dokumentasi ≤ 5 MB & tipe terbatas → `E-IDE-002`. IDEA CODE via `buat_idea_code(tahun, kode_dept)` (`master_departemen.kode_dept`, cadangan 3 huruf awal departemen). Balasan 201 `{ idea_code, ide_id, tahun_siklus, kode_dept }`.
+- `GET /api/ide` — daftar ide milik pengguna sesi (maks 100).
+- `POST /api/ide/{idea_code}/nilai` — body `{ gate:[{kriteria_kode,jawaban,catatan?}], skor?:{problem_definition,impact_scope,roi,catatan_*}, kategori_project? }`. Semua kriteria aktif `master_kriteria_gugur` wajib dijawab; satu `jawaban: true` → `GUGUR` + `TIDAK_DIREKOMENDASIKAN` (BR-304). Lolos → skor 1–5 tiap aspek → `NILAI = round((0,30·s1+0,30·s2+0,40·s3)/5×100, 1)` (BR-305); ambang dari `pengaturan_sistem` (80/65/65, BR-306); `kategori_project` wajib bila NILAI ≥ 65 (BR-307); NILAI ≥ ambang antrean & status masih kosong → status `ANTRIAN` + baris `ide_riwayat_status` (BR-309). Penilaian ulang menimpa baris yang sama (BR-308).
+- `GET /api/ide/status?kode=…` atau `?nik=…` — publik, tanpa data pribadi (BR-302/BR-104): `tahap` (`DIAJUKAN`/`DINILAI`/`GUGUR`/status tindak lanjut), `rekomendasi`, `nilai`, `kategori_project`, tanggal. Rate limit 30/menit/IP (in-memory per instance — produksi disarankan Vercel KV/Upstash).
 
 ## 3. Format galat
 
@@ -108,4 +119,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN, `POST /api/ide`, `POST /api/ide/{idea_code}/nilai`, `GET /api/ide/status` (publik), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN (FR-MK-002/004, E-MK-*), draft ideation (`ide_draft`, FR-IDE-003), papan implementasi & state machine transisi (`FR-IMP-001…005`), charter/presentasi/penilaian akhir (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.

@@ -3,6 +3,7 @@ import AppFrame from '@/app/components/AppFrame'
 import LoginPage from '@/app/pages/LoginPage'
 import DashboardPage from '@/app/pages/DashboardPage'
 import AuditTrailPage from '@/app/pages/AuditTrailPage'
+import CekStatusPage from '@/app/pages/CekStatusPage'
 import PlaceholderPage from '@/app/pages/PlaceholderPage'
 import { semuaRuteMenu } from '@/app/navigation/menuConfig'
 
@@ -17,16 +18,7 @@ export default function AppRoutes() {
       <Routes>
         {/* Publik */}
         <Route path="/login" element={<LoginPage />} />
-        <Route
-          path="/cek-status"
-          element={
-            <PlaceholderPage
-              judulKey="nav.ideation.status"
-              sub="Halaman publik tanpa login (BR-302, FR-302) — menyusul bersama server /api."
-              publik
-            />
-          }
-        />
+        <Route path="/cek-status" element={<CekStatusPage />} />
 
         {/* Terautentikasi (AppFrame: header menu atas + pill bar sub-modul) */}
         <Route element={<AppFrame />}>
