@@ -46,6 +46,15 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `POST` | `/api/implementasi/{idea_code}/status` | FR-IMP-002, FR-IMP-003 | `api/implementasi/[idea_code]/status.ts` |
 | `GET`·`POST` | `/api/charter/{idea_code}` | FR-CHT-001 (PR-501) | `api/charter/[idea_code]/index.ts` |
 | `POST` | `/api/charter/{idea_code}/presentasi` | FR-CHT-002, FR-CHT-003 (PR-502) | `api/charter/[idea_code]/presentasi.ts` |
+| `GET` | `/api/poin/standar` | FR-POIN-001 (PR-701) | `api/poin/standar/index.ts` |
+| `PATCH` | `/api/poin/standar/{kunci}` | FR-POIN-006 (PR-701) | `api/poin/standar/[kunci].ts` |
+| `GET` | `/api/poin/saldo` | FR-POIN-007 (PR-703) | `api/poin/saldo.ts` |
+| `GET` | `/api/poin/buku` | FR-POIN-002 (PR-702) | `api/poin/buku.ts` |
+| `POST` | `/api/poin/koreksi` | FR-POIN-008 (BR-601) | `api/poin/koreksi.ts` |
+| `GET`·`POST` | `/api/poin/hadiah` | FR-POIN-007 (PR-704) | `api/poin/hadiah.ts` |
+| `POST` | `/api/poin/tukar` | FR-POIN-007 (PR-705) | `api/poin/tukar.ts` |
+| `GET` | `/api/poin/penukaran` | FR-POIN-007 | `api/poin/penukaran/index.ts` |
+| `POST` | `/api/poin/penukaran/status` | FR-POIN-007 (BR-609) | `api/poin/penukaran/status.ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -77,6 +86,10 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `charter.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE, PANELIS, ADMINISTRATOR (+ cakupan) |
 | `charter.kelola` | CI_ADVOCATE, KOMITE (+ cakupan) |
 | `presentasi.nilai` | PANELIS, KOMITE |
+| `poin.standar` | KOMITE, ADMINISTRATOR |
+| `poin.kelola` | KOMITE, ADMINISTRATOR |
+| `poin.koreksi` | KOMITE |
+| `poin.hadiah.kelola` | KOMITE, ADMINISTRATOR |
 
 Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 
@@ -111,6 +124,19 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - Balasan: `{ unggah_id, nama_berkas, jumlah_baris, jumlah_diterima, jumlah_ditolak, gagal: [{ nomor_baris, kode, alasan }], unduh_gagal, audit }`.
 - `GET /api/master/karyawan/unggah/{id}/gagal` — CSV `Nomor Baris, Alasan, <kolom isi baris>` (Content-Disposition attachment). Izin `master_karyawan.baca`.
 - Asumsi & batasan: kegagalan DB saat upsert → `E-MK-010` + baris log unggah ditandai `E-MK-010` (tanpa rollback penuh karena REST tanpa transaksi gabungan); baris yang sudah ter-upsert sebelum kegagalan perlu diunggah ulang (idempoten karena upsert per ID); `peran_ci` otomatis (D-02) belum dihitung mesin aturan — `peran_ci` masih diisi lewat `POST /api/akses/peran` / rencana fungsi DB.
+
+### Poin & hadiah (gelombang 4a)
+
+- `GET /api/poin/standar` — FR-POIN-001: seluruh parameter `standar_poin` (poin tim per band SS/QCC/QCP, poin orang per tahap, bobot peran, ambang band) + `kuota_ide_per_orang_per_tahun` dari `pengaturan_sistem`. Izin `poin.standar` (KOMITE/ADMINISTRATOR).
+- `PATCH /api/poin/standar/{kunci}` — FR-POIN-006: ubah `nilai` (JSON); **tidak retroaktif** (BR-608: baris `buku_poin` lama tidak berubah). Audit `POIN/UBAH_STANDAR` (gagal ⇒ nilai dipulihkan).
+- `GET /api/poin/saldo[?nik=]` — view `v_saldo_poin` (Σ MASUK − Σ DISERAHKAN − Σ ditahan). Tanpa `nik` → saldo sendiri; `nik` lain hanya KOMITE/ADMINISTRATOR/FINANCE (kalau tidak → `E-RBAC-001`).
+- `GET /api/poin/buku[?nik=&tahun=&tahap=&jenis=&halaman=&ukuran=]` — buku poin append-only (FR-POIN-002); default tahun berjalan; `nik` lain mengikuti aturan yang sama dengan saldo; paginasi ≤ 200.
+- `POST /api/poin/koreksi` — body `{ nik, poin (± ≠ 0, −10000…10000), alasan (wajib), tahap? (IDE/CHARTER/GAGAL/HASIL, default HASIL), id_mutasi_asal? }` → baris `buku_poin` jenis **KOREKSI** (baris lama tidak diubah — BR-601); `id_mutasi_asal` wajib milik NIK yang sama. Izin `poin.koreksi` (KOMITE). Audit `POIN/KOREKSI`; karena `buku_poin` append-only tidak bisa dihapus, kegagalan audit dibalas `E-AUDIT-001` + `id_mutasi` agar dicatat manual.
+- `GET /api/poin/hadiah[?semua=true]` — katalog; default hanya `aktif` (BR-610); `semua=true` khusus KOMITE/ADMIN -> `E-RBAC-001` bila bukan. `POST /api/poin/hadiah` — upsert per `kode` (`nama`, `poin` > 0, `stok` ≥ 0, `batas_per_orang_tahun` ≥ 0 | null, `link_foto`, `keterangan`, `aktif`), izin `poin.hadiah.kelola`, audit `POIN/HADIAH` BUAT/UBAH.
+- `POST /api/poin/tukar` — body `{ kode }` atau `{ hadiah_id }`: hadiah harus aktif, stok > 0, batas per orang per tahun belum tercapai (menghitung `DIAJUKAN`/`SIAP_DIAMBIL`/`DISERAHKAN` tahun berjalan), saldo cukup (view). Membuat `penukaran_hadiah` `DIAJUKAN` dengan nomor `TH-<tahun>-<base36 waktu>` → **poin ditahan**. Audit `POIN/AJUKAN_TUKAR` (gagal ⇒ penukaran dihapus). Balasan memuat `saldo_sebelum`/`saldo_setelah`.
+- `GET /api/poin/penukaran[?status=&nik=&semua=true&halaman=&ukuran=]` — daftar penukaran (embed `katalog_hadiah(kode,nama)`); pengguna biasa hanya miliknya; `semua=true` khusus KOMITE/ADMIN.
+- `POST /api/poin/penukaran/status` — body `{ id, ke, catatan? }`; transisi sah (BR-609): `DIAJUKAN → SIAP_DIAMBIL` (set `diproses_oleh`), `SIAP_DIAMBIL → DISERAHKAN` (set `tanggal_proses`, **stok hadiah −1** dengan update bersyarat `stok = lama` agar tidak balapan), `DIAJUKAN | SIAP_DIAMBIL → DIBATALKAN` (catatan wajib → poin kembali penuh). Transisi lain → `E-VAL-001` + daftar `diizinkan`. Izin `poin.kelola`; audit `POIN/UBAH_PENUKARAN` (gagal ⇒ status & stok dipulihkan).
+- Belum diimplementasikan di G4: **hitung poin tertinggal** (usulan baris dari hak poin ide/proyek, BR-611) dan penulisan poin otomatis saat `HASIL`/`GAGAL` (pembagian poin tim BR-604 dengan sisa ke KETUA).
 
 ## 3. Format galat
 
@@ -160,4 +186,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), hitung poin tertinggal + penulisan poin otomatis (BR-604/BR-611), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
