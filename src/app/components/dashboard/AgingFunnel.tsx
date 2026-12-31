@@ -28,7 +28,7 @@ export default function AgingFunnel({ data = AGING_ANTREAN }: { data?: TingkatAg
       ))}
       <p className="pt-1 text-[11px] text-slate-500">
         Total antrean <strong className="tabular-nums text-[#1A284F]">{total}</strong> proyek — antrean &gt; 6
-        bulan memicu eskalasi Komite (BR-406).
+        bulan memicu eskalasi Komite
       </p>
     </div>
   )

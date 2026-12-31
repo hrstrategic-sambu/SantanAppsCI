@@ -88,42 +88,42 @@ export default function DashboardPage() {
     {
       judul: 'Ide diajukan',
       nilai: r ? r.total_ide : RINGKASAN.totalIde,
-      sub: `Tahun siklus ${tahun} · ${r ? r.karyawan_aktif : '—'} karyawan aktif`,
+      sub: `Tahun Siklus ${tahun} - Karyawan Aktif`,
       tone: 'navy',
       ikon: <Lightbulb className="h-5 w-5" />,
     },
     {
       judul: 'Direkomendasikan',
       nilai: r ? r.direkomendasikan : RINGKASAN.direkomendasikan,
-      sub: 'Status DIREKOMENDASIKAN (BR-306)',
+      sub: 'Status Direkomendasikan',
       tone: 'teal',
       ikon: <Target className="h-5 w-5" />,
     },
     {
       judul: 'Proyek dijalankan',
       nilai: r ? r.proyek_dijalankan : RINGKASAN.proyekAktif,
-      sub: 'Status DIJALANKAN (BR-311)',
+      sub: 'Status Dijalankan',
       tone: 'emerald',
       ikon: <Activity className="h-5 w-5" />,
     },
     {
       judul: 'Proyek selesai',
       nilai: r ? r.proyek_selesai : RINGKASAN.proyekSelesai,
-      sub: 'Status SELESAI (BR-312)',
+      sub: 'Status Selesai',
       tone: 'slate',
       ikon: <Award className="h-5 w-5" />,
     },
     {
       judul: 'Saving terverifikasi',
       nilai: `Rp ${savingMiliar.toFixed(2)} M`,
-      sub: 'Hanya laporan TERVERIFIKASI (BR-507)',
+      sub: 'Laporan Terverifikasi',
       tone: 'amber',
       ikon: <FileSpreadsheet className="h-5 w-5" />,
     },
     {
       judul: 'Partisipasi karyawan',
       nilai: `${r ? r.partisipasi : RINGKASAN.partisipasi}%`,
-      sub: 'Pengaju ide ÷ karyawan aktif',
+      sub: 'Pengaju Ide ÷ Karyawan Aktif',
       tone: 'terracotta',
       ikon: <Users className="h-5 w-5" />,
     },
@@ -166,8 +166,7 @@ export default function DashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold text-[#1A284F]">{t('nav.dashboard')}</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Ringkasan capaian Continuous Improvement — sumber <code>/api/dashboard</code> (agregasi nyata; fallback
-            dummy bila offline).
+            Ringkasan Capaian Continuous Improvement
           </p>
         </div>
         <div className="ml-auto flex items-center gap-2">
@@ -222,13 +221,13 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <SectionCard
           judul="Saving terverifikasi vs target"
-          sub="Per unit usaha · Rp miliar · hanya status TERVERIFIKASI (BR-507)"
+          sub="Per unit usaha · Rp miliar · hanya status terverifikasi"
           delay={40}
           className="xl:col-span-2"
         >
           <SavingPerUnitChart data={savingData} />
         </SectionCard>
-        <SectionCard judul="Funnel aging antrean" sub="Batas eskalasi Komite (BR-406)" delay={80}>
+        <SectionCard judul="Funnel aging antrean" sub="Batas eskalasi Komite" delay={80}>
           <AgingFunnel data={agingData} />
         </SectionCard>
       </div>
