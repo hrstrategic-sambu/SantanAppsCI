@@ -1,5 +1,7 @@
 /** Label & format tampilan modul Rekap (BR-701…BR-713). */
 
+export { KELAS_INPUT } from '@/app/pages/charter/sesiKonstanta'
+
 export const KELAS_STATUS_REKAP: Record<string, string> = {
   DRAF: 'bg-[#FDF3E6] text-[#8A5A17]',
   FINAL: 'bg-[#E6F4EE] text-[#1E5C3A]',
