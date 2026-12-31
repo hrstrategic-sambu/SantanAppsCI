@@ -38,6 +38,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `GET`·`POST` | `/api/ide` | FR-IDE-001, FR-IDE-002 (PR-301) | `api/ide/index.ts` |
 | `POST` | `/api/ide/{idea_code}/nilai` | FR-IDE-005 (PR-303) | `api/ide/[idea_code]/nilai.ts` |
 | `GET` | `/api/ide/status` (publik) | FR-IDE-004 | `api/ide/status.ts` |
+| `GET` | `/api/ide/antrean-nilai` | PR-303 (antrean penilai) | `api/ide/antrean-nilai.ts` |
+| `GET` | `/api/ide/{idea_code}/rincian` | PR-303 (rincian penilaian) | `api/ide/[idea_code]/rincian.ts` |
 | `GET` | `/api/implementasi` | FR-IMP-001, FR-IMP-005 | `api/implementasi/index.ts` |
 | `GET` | `/api/implementasi/{idea_code}` | FR-IMP-001 | `api/implementasi/[idea_code]/index.ts` |
 | `POST` | `/api/implementasi/{idea_code}/tim` | FR-IMP-004 | `api/implementasi/[idea_code]/tim.ts` |
@@ -84,6 +86,8 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET /api/ide` — daftar ide milik pengguna sesi (maks 100).
 - `POST /api/ide/{idea_code}/nilai` — body `{ gate:[{kriteria_kode,jawaban,catatan?}], skor?:{problem_definition,impact_scope,roi,catatan_*}, kategori_project? }`. Semua kriteria aktif `master_kriteria_gugur` wajib dijawab; satu `jawaban: true` → `GUGUR` + `TIDAK_DIREKOMENDASIKAN` (BR-304). Lolos → skor 1–5 tiap aspek → `NILAI = round((0,30·s1+0,30·s2+0,40·s3)/5×100, 1)` (BR-305); ambang dari `pengaturan_sistem` (80/65/65, BR-306); `kategori_project` wajib bila NILAI ≥ 65 (BR-307); NILAI ≥ ambang antrean & status masih kosong → status `ANTRIAN` + baris `ide_riwayat_status` (BR-309). Penilaian ulang menimpa baris yang sama (BR-308).
 - `GET /api/ide/status?kode=…` atau `?nik=…` — publik, tanpa data pribadi (BR-302/BR-104): `tahap` (`DIAJUKAN`/`DINILAI`/`GUGUR`/status tindak lanjut), `rekomendasi`, `nilai`, `kategori_project`, tanggal. Rate limit 30/menit/IP (in-memory per instance — produksi disarankan Vercel KV/Upstash).
+- `GET /api/ide/antrean-nilai?cari=&unit=&status=belum|sudah&ukuran=` — antrean ide untuk penilai (izin `ide.nilai`, cakupan departemen): baris ide + `ide_penilaian` ringkas (nilai, rekomendasi, hasil tahap 1, tanggal, reviewer) + `sudah_dinilai`. Dipakai layar Penilaian Ideation.
+- `GET /api/ide/{idea_code}/rincian` — rincian ide untuk layar penilaian: ide + `target` + `kriteria_gugur` aktif + `kriteria_skor` aktif (dengan bobot) + `penilaian` & `gate` yang sudah ada (untuk prefill penilaian ulang, BR-308). Izin `ide.nilai` + cakupan departemen.
 
 ### Implementasi (gelombang 2b)
 

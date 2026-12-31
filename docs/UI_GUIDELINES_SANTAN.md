@@ -76,6 +76,7 @@ Format sama dengan PA:
 - Tombol unggah hanya dirender untuk peran `ADMINISTRATOR`; otorisasi sebenarnya tetap di server (`E-RBAC-001`).
 - Nilai `*` pada kolom PERAN CI menandai override manual Administrator (D-02).
 - Form Ideation (`pages/IdeationFormPage.tsx` + `pages/ideation/{useFormIdeasi,LangkahIsi,LangkahTarget,IdeasiSukses}.tsx`) — wizard 4 langkah dengan indikator langkah, validasi per langkah, `POST /api/ide` → panel sukses IDEA CODE. "Ide Saya" (`pages/IdeSayaPage.tsx` + `pages/ideation/IdeSayaTable.tsx`) memakai `GET /api/ide`. Warna 8 aspek QCDSMPEI dipusatkan di `src/app/data/aspek.ts`.
+- Penilaian Ideation (`pages/PenilaianIdeationPage.tsx` + `pages/penilaian/{AntreanNilaiTable,FormPenilaian,GateKriteria,SkorAspek,RincianIde,HasilPenilaian}.tsx` + hook `usePenilaianForm` + `konstanta.ts`) — antrean `GET /api/ide/antrean-nilai` (filter unit & belum/sudah dinilai) → layar gate (tombol Ya merah / Tidak hijau) + skor 1–5 per aspek + pratinjau NILAI & rekomendasi + kategori wajib bila ≥ 65 → `POST /api/ide/{code}/nilai`. Tombol jawaban memakai `aria-pressed`; skor memakai tombol angka (bukan slider) agar ramah keyboard.
 
 ## 8. Verifikasi cepat
 
