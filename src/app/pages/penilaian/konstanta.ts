@@ -21,3 +21,75 @@ export function rekomendasiLokal(nilai: number): string {
   if (nilai >= AMBANG_REVISI) return 'PERLU_REVISI_PEMATANGAN'
   return 'TIDAK_DIREKOMENDASIKAN'
 }
+
+export const LABEL_REKOMENDASI: Record<string, string> = {
+  DIREKOMENDASIKAN: 'Direkomendasikan',
+  PERLU_REVISI_PEMATANGAN: 'Perlu Revisi / Pematangan Ide',
+  TIDAK_DIREKOMENDASIKAN: 'Tidak Direkomendasikan',
+}
+
+export const KELAS_STATUS: Record<string, string> = {
+  BELUM: 'border-[#F2D5B3] bg-[#FEF4E7] text-[#92400E]',
+  SUDAH: 'border-[#BAE0F5] bg-[#EAF5FC] text-[#0C4A6E]',
+  DIREKOMENDASIKAN: 'border-[#BFE4CB] bg-[#ECF8F0] text-[#166534]',
+  PERLU_REVISI_PEMATANGAN: 'border-[#ECD3C0] bg-[#FDF5EE] text-[#8C4D1E]',
+  TIDAK_DIREKOMENDASIKAN: 'border-[#F0CACA] bg-[#FBEDED] text-[#9B3434]',
+}
+
+/** Format tanggal submit DD/MM/YYYY (zona Asia/Jakarta). */
+export function tanggalDDMMYYYY(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', year: 'numeric' }).format(d)
+}
+
+export function bagianTanggal(iso: string): { tahun: string; bulan: string } {
+  const [, bulan = '', tahun = ''] = tanggalDDMMYYYY(iso).split('/')
+  return { tahun, bulan }
+}
+
+export const PERTANYAAN_GUGUR: Record<string, string> = {
+  K3_SAFETY: 'Apakah ide ini berpotensi membahayakan nyawa, melanggar regulasi APD, atau merusak sistem keselamatan kerja?',
+  KOMPLAIN_FASILITAS:
+    'Apakah ide ini hanya berisi keluhan sarana prasarana rutin (misal minta ganti lampu mati, minta AC baru, minta perbaikan jalan)?',
+  KEBIJAKAN_REGULASI:
+    'Apakah ide ini bertentangan dengan kebijakan manajemen, Perjanjian Kerja Bersama (PKB), aturan ketenagakerjaan yang berlaku, atau aturan kawasan berikat?',
+  SEKADAR_RESTORASI: 'Apakah usulan ini hanya mengembalikan alat/mesin/proses ke fungsi/kondisi standar aslinya?',
+}
+
+export const INFO_SKOR: Record<string, { judul: string; pertanyaan: string; panduan: string[] }> = {
+  PROBLEM_DEFINITION: {
+    judul: 'Kejelasan Masalah & Kondisi Saat Ini (Problem Definition)',
+    pertanyaan: 'Apakah masalah memiliki indikasi/bukti kondisi nyata (current status), data baseline, atau hanya asumsi tanpa dasar?',
+    panduan: [
+      'Masalah tidak jelas dan hanya berupa asumsi.',
+      'Masalah disebutkan, tetapi bukti kondisi saat ini sangat minim.',
+      'Masalah cukup jelas dengan bukti kualitatif.',
+      'Masalah jelas dengan data baseline yang cukup.',
+      'Masalah sangat jelas, terukur, dan didukung data baseline yang kuat.',
+    ],
+  },
+  IMPACT_SCOPE: {
+    judul: 'Dampak / Skala Pengaruh (Impact & Scope)',
+    pertanyaan: 'Mana saja area/unit yang terdampak atau merasakan masalah yang sama?',
+    panduan: [
+      'Dampak sangat kecil dan hanya pada satu aktivitas.',
+      'Dampak terbatas pada satu bagian.',
+      'Dampak pada satu departemen.',
+      'Dampak lintas bagian atau departemen.',
+      'Dampak luas lintas departemen/unit dan dapat direplikasi.',
+    ],
+  },
+  ROI_SEDERHANA: {
+    judul: 'Rasionalitas Biaya vs Dampak (ROI Sederhana)',
+    pertanyaan: 'Apakah biaya/effort yang dibutuhkan sebanding dengan potensi dampak/efisiensi yang dihasilkan?',
+    panduan: [
+      'Biaya/effort jauh lebih besar dari manfaat.',
+      'Manfaat ada, tetapi belum sebanding dengan biaya/effort.',
+      'Biaya/effort dan manfaat relatif seimbang.',
+      'Manfaat lebih besar dari biaya/effort.',
+      'Manfaat sangat besar dengan biaya/effort rendah.',
+    ],
+  },
+}

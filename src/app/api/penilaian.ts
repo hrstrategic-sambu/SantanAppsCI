@@ -11,6 +11,7 @@ export interface PenilaianRingkas {
 export interface BarisAntreanNilai {
   idea_code: string
   judul: string
+  nama_pengusul: string
   unit_usaha: string
   divisi: string
   departemen: string
@@ -84,6 +85,7 @@ export interface RincianNilai {
   kriteria_skor: KriteriaSkor[]
   penilaian: PenilaianLama | null
   gate: Array<{ kriteria_kode: string; jawaban: boolean; catatan: string | null }>
+  dokumentasi?: string[]
 }
 
 export function rincianNilai(ideaCode: string) {

@@ -1,77 +1,42 @@
 import { ClipboardCheck } from 'lucide-react'
 import type { BarisAntreanNilai } from '@/app/api/penilaian'
+import { KELAS_STATUS, LABEL_REKOMENDASI, tanggalDDMMYYYY } from '@/app/pages/penilaian/konstanta'
+import { cn } from '@/app/utils/cn'
 
-const KELAS_REKOM: Record<string, string> = {
-  DIREKOMENDASIKAN: 'bg-[#E6F4EE] text-[#1E5C3A]',
-  PERLU_REVISI_PEMATANGAN: 'bg-[#FDF3E6] text-[#8A5A17]',
-  TIDAK_DIREKOMENDASIKAN: 'bg-[#ECEFF8] text-slate-600',
-}
-
-/** Tabel antrean penilaian ideation (PR-303). */
-export default function AntreanNilaiTable({
-  baris,
-  onPilih,
-}: {
-  baris: BarisAntreanNilai[]
-  onPilih: (ideaCode: string) => void
-}) {
+/** Tabel daftar ide hasil Form Ideation untuk penilaian (PR-303). */
+export default function AntreanNilaiTable({ baris, onPilih }: { baris: BarisAntreanNilai[]; onPilih: (ideaCode: string) => void }) {
   return (
-    <div className="pa-dual-scroll-bottom overflow-x-auto">
-      <table className="w-full min-w-[980px] border-collapse text-left text-sm">
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[1080px] border-collapse text-left text-sm">
         <thead className="bg-[#F4F6FC] text-[11px] font-bold uppercase tracking-wide text-slate-500">
           <tr>
-            <th className="px-3 py-2.5">IDEA CODE</th>
-            <th className="px-3 py-2.5">Judul</th>
-            <th className="px-3 py-2.5">Departemen</th>
-            <th className="px-3 py-2.5">Kategori</th>
-            <th className="px-3 py-2.5">Penilaian</th>
-            <th className="px-3 py-2.5 text-right">Aksi</th>
+            {['Aksi', 'No', 'ID', 'Judul Ide', 'Pengusul', 'Dikirim', 'Kategori', 'Status', 'Nilai'].map((h) => (
+              <th key={h} className={cn('px-3 py-3', h === 'Nilai' && 'text-right')}>{h}</th>
+            ))}
           </tr>
         </thead>
-        <tbody>
-          {baris.map((b, i) => (
-            <tr key={b.idea_code} className={i % 2 ? 'bg-[#F4F6FC]/60' : 'bg-white'}>
-              <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] font-semibold text-[#1A284F]">
-                {b.idea_code}
-              </td>
-              <td className="max-w-[280px] truncate px-3 py-2 text-xs text-slate-700" title={b.judul}>
-                {b.judul}
-              </td>
-              <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">
-                {b.departemen}
-                <span className="block text-[10px] text-slate-400">{b.unit_usaha}</span>
-              </td>
-              <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">{b.kategori_project ?? '—'}</td>
-              <td className="whitespace-nowrap px-3 py-2 text-xs">
-                {b.ide_penilaian ? (
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      KELAS_REKOM[b.ide_penilaian.status_rekomendasi] ?? 'bg-slate-100 text-slate-600'
-                    }`}
-                    title={`Dinilai oleh ${b.ide_penilaian.reviewer_nama}`}
-                  >
-                    {b.ide_penilaian.hasil_tahap_1 === 'GUGUR'
-                      ? 'GUGUR'
-                      : `NILAI ${b.ide_penilaian.nilai ?? '—'} · ${b.ide_penilaian.status_rekomendasi}`}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                    Belum dinilai
-                  </span>
-                )}
-              </td>
-              <td className="whitespace-nowrap px-3 py-2 text-right">
-                <button
-                  type="button"
-                  onClick={() => onPilih(b.idea_code)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A284F] px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#131d3b]"
-                >
-                  <ClipboardCheck className="h-3.5 w-3.5" />
-                  {b.sudah_dinilai ? 'Nilai ulang' : 'Nilai'}
-                </button>
-              </td>
-            </tr>
-          ))}
+        <tbody className="divide-y divide-slate-100">
+          {baris.map((b, i) => {
+            const p = b.ide_penilaian
+            const kodeStatus = p?.status_rekomendasi ?? 'BELUM'
+            return (
+              <tr key={b.idea_code} className="transition-colors hover:bg-[#F8FAFD]">
+                <td className="px-3 py-3">
+                  <button type="button" onClick={() => onPilih(b.idea_code)} className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E376D] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#162a54]">
+                    <ClipboardCheck className="h-3.5 w-3.5" />Nilai
+                  </button>
+                </td>
+                <td className="px-3 py-3 text-xs tabular-nums text-slate-500">{i + 1}</td>
+                <td className="whitespace-nowrap px-3 py-3 font-mono text-[11px] font-semibold text-[#1A284F]">{b.idea_code}</td>
+                <td className="max-w-[320px] px-3 py-3"><p className="truncate text-sm font-semibold text-slate-800" title={b.judul}>{b.judul}</p><p className="mt-0.5 truncate text-[11px] text-slate-400">{b.departemen} · {b.unit_usaha}</p></td>
+                <td className="whitespace-nowrap px-3 py-3 text-xs text-slate-700">{b.nama_pengusul || '—'}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-xs tabular-nums text-slate-600">{tanggalDDMMYYYY(b.dikirim_pada)}</td>
+                <td className="px-3 py-3">{b.kategori_project ? <span className="rounded-full border border-[#C9D6E8] bg-[#F2F6FB] px-2.5 py-1 text-[11px] font-bold text-[#2C456B]">{b.kategori_project}</span> : <span className="text-xs text-slate-400">—</span>}</td>
+                <td className="px-3 py-3"><span className={cn('whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold', KELAS_STATUS[kodeStatus])}>{p ? LABEL_REKOMENDASI[p.status_rekomendasi] ?? p.status_rekomendasi : 'Belum Dinilai'}</span></td>
+                <td className="px-3 py-3 text-right text-sm font-bold tabular-nums text-[#17294f]">{p?.hasil_tahap_1 === 'GUGUR' ? 'Gugur' : (p?.nilai ?? '—')}</td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>

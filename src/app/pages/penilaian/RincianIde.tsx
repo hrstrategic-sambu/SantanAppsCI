@@ -1,77 +1,78 @@
-import { FileText } from 'lucide-react'
-import { labelAspek } from '@/app/data/aspek'
+import { useState, type ReactNode } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { Minus, Plus } from 'lucide-react'
+import { ASPEK_QCDSMPEI } from '@/app/data/aspek'
 import type { IdeRincian } from '@/app/api/penilaian'
 import RichTextView from '@/app/components/ui/RichTextView'
+import { tanggalDDMMYYYY } from '@/app/pages/penilaian/konstanta'
 
-/** Ringkasan ide yang dinilai (dokumentasi dari FR-IDE-001) + target QCDSMPEI. */
-export default function RincianIde({
-  ide,
-  target,
-}: {
-  ide: IdeRincian
-  target: Array<{ aspek: string; target: string }>
-}) {
+function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-[#F4F6FC]/70 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-mono text-xs font-bold text-[#1A284F]">{ide.idea_code}</p>
-          <h2 className="mt-0.5 text-sm font-semibold text-slate-800">{ide.judul}</h2>
-          <p className="text-[11px] text-slate-500">
-            {ide.nama_pengusul} · {ide.departemen} · {ide.unit_usaha}
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-600">
-          <FileText className="h-3 w-3" />
-          {ide.kategori_project ?? 'Kategori belum ditetapkan'}
-        </span>
-      </div>
+    <div>
+      <dt className="text-xs font-medium text-slate-500">{label}</dt>
+      <dd className="mt-1 text-sm text-slate-800">{children || '—'}</dd>
+    </div>
+  )
+}
 
-      <dl className="mt-3 grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
-        {ide.scope_area && (
-          <div className="rounded-xl bg-white p-2.5 sm:col-span-2">
-            <dt className="font-semibold text-slate-500">Scope / area terdampak</dt>
-            <dd className="mt-0.5 text-slate-700">
-              <RichTextView html={ide.scope_area} />
-            </dd>
-          </div>
+function Rich({ html }: { html: string | null }) {
+  return html ? <RichTextView html={html} /> : '—'
+}
+
+function Bagian({ judul, terbuka, onToggle, children }: { judul: string; terbuka: boolean; onToggle: () => void; children: ReactNode }) {
+  return (
+    <section className="border-b border-slate-200 last:border-b-0">
+      <button type="button" onClick={onToggle} aria-expanded={terbuka} className="flex w-full items-center justify-between px-5 py-4 text-left text-xs font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-50">
+        {judul}
+        {terbuka ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5 text-[#248277]" />}
+      </button>
+      <AnimatePresence initial={false}>
+        {terbuka && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
+            <dl className="space-y-3 px-5 pb-5">{children}</dl>
+          </motion.div>
         )}
-        <div className="rounded-xl bg-white p-2.5">
-          <dt className="font-semibold text-slate-500">Kondisi saat ini</dt>
-          <dd className="mt-0.5 text-slate-700">
-            <RichTextView html={ide.deskripsi_kondisi} />
-          </dd>
-        </div>
-        <div className="rounded-xl bg-white p-2.5">
-          <dt className="font-semibold text-slate-500">Dampak masalah</dt>
-          <dd className="mt-0.5 text-slate-700">
-            <RichTextView html={ide.dampak_masalah} />
-          </dd>
-        </div>
-        <div className="rounded-xl bg-white p-2.5">
-          <dt className="font-semibold text-slate-500">Penyebab akar masalah</dt>
-          <dd className="mt-0.5 text-slate-700">
-            <RichTextView html={ide.penyebab_akar_masalah} />
-          </dd>
-        </div>
-        <div className="rounded-xl bg-white p-2.5">
-          <dt className="font-semibold text-slate-500">Usulan perbaikan</dt>
-          <dd className="mt-0.5 text-slate-700">
-            <RichTextView html={ide.usulan_perbaikan} />
-          </dd>
-        </div>
-      </dl>
+      </AnimatePresence>
+    </section>
+  )
+}
 
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {target.map((t) => (
-          <span
-            key={t.aspek}
-            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[10px] text-slate-600"
-            title={t.target}
-          >
-            <strong className="text-[#1A284F]">{labelAspek(t.aspek)}</strong>: {t.target}
-          </span>
-        ))}
+/** Header ide + data Form Ideation dalam 3 bagian collapsible (Identitas terbuka secara default). */
+export default function RincianIde({ ide, target, dokumentasi = [] }: { ide: IdeRincian; target: Array<{ aspek: string; target: string }>; dokumentasi?: string[] }) {
+  const [buka, setBuka] = useState<Record<string, boolean>>({ identitas: true, isi: false, target: false })
+  const toggle = (k: string) => setBuka((b) => ({ ...b, [k]: !b[k] }))
+  const kodeDept = ide.idea_code.split('-')[2] ?? ide.departemen
+  const biaya = ide.perkiraan_biaya === null ? '' : `Rp ${new Intl.NumberFormat('id-ID').format(Number(ide.perkiraan_biaya))}`
+
+  return (
+    <div className="space-y-4">
+      <header className="rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+        <p className="text-xs uppercase text-slate-500">{ide.idea_code} · {kodeDept} · {ide.divisi}</p>
+        <h2 className="mt-1 text-lg font-bold text-[#17294f]">{ide.judul}</h2>
+        <p className="mt-2 text-xs text-slate-500">Pengusul: {ide.nama_pengusul} · Masuk {tanggalDDMMYYYY(ide.dikirim_pada)}</p>
+      </header>
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <Bagian judul="Identitas" terbuka={buka.identitas} onToggle={() => toggle('identitas')}>
+          <Item label="Judul">{ide.judul}</Item>
+          <Item label="Pengusul">{ide.nama_pengusul}</Item>
+          <Item label="Penasihat proyek">—</Item>
+          <Item label="Scope area"><Rich html={ide.scope_area} /></Item>
+          <Item label="Tanggal masuk">{tanggalDDMMYYYY(ide.dikirim_pada)}</Item>
+        </Bagian>
+        <Bagian judul="Isi ide" terbuka={buka.isi} onToggle={() => toggle('isi')}>
+          <Item label="Kondisi saat ini"><Rich html={ide.deskripsi_kondisi} /></Item>
+          <Item label="Dampak masalah"><Rich html={ide.dampak_masalah} /></Item>
+          <Item label="Akar masalah"><Rich html={ide.penyebab_akar_masalah} /></Item>
+          <Item label="Usulan perbaikan"><Rich html={ide.usulan_perbaikan} /></Item>
+          <Item label="Dokumentasi (berkas)">{dokumentasi.length ? dokumentasi.join(', ') : '—'}</Item>
+          <Item label="Perkiraan biaya">{biaya}</Item>
+        </Bagian>
+        <Bagian judul="Target setelah perbaikan" terbuka={buka.target} onToggle={() => toggle('target')}>
+          {ASPEK_QCDSMPEI.map((a) => (
+            <Item key={a.kode} label={a.label}>{target.find((t) => t.aspek === a.kode)?.target}</Item>
+          ))}
+        </Bagian>
       </div>
     </div>
   )

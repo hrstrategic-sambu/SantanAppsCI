@@ -41,7 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  const [target, gugur, skor, penilaian] = await Promise.all([
+  const [target, gugur, skor, penilaian, dokumentasi] = await Promise.all([
     supabase.from('ide_target').select('aspek, target').eq('ide_id', ide.id),
     supabase.from('master_kriteria_gugur').select('kode, urutan, nama').eq('aktif', true).order('urutan'),
     supabase.from('master_kriteria_skor').select('kode, urutan, nama, bobot').eq('aktif', true).order('urutan'),
@@ -52,6 +52,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       )
       .eq('ide_id', ide.id)
       .maybeSingle(),
+    supabase.from('ide_dokumentasi').select('nama_berkas').eq('ide_id', ide.id).order('diunggah_pada'),
   ])
 
   let gate: Array<{ kriteria_kode: string; jawaban: boolean; catatan: string | null }> = []
@@ -71,5 +72,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     kriteria_skor: skor.data ?? [],
     penilaian: penilaian.data ?? null,
     gate,
+    dokumentasi: ((dokumentasi.data ?? []) as Array<{ nama_berkas: string }>).map((d) => d.nama_berkas),
   })
 }

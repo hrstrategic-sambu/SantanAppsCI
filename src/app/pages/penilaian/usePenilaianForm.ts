@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { nilaiIde, rincianNilai, type HasilNilai, type PayloadNilai, type RincianNilai } from '@/app/api/penilaian'
+import { bacaSesi } from '@/app/auth/session'
+import { rincianPenilaianDemo } from '@/app/data/demoPenilaian'
 import { AMBANG_REVISI, hitungNilaiLokal, rekomendasiLokal } from '@/app/pages/penilaian/konstanta'
 
 const KOLOM_CATATAN: Record<string, string> = {
@@ -10,8 +12,9 @@ const KOLOM_CATATAN: Record<string, string> = {
 }
 
 /** State + logika layar Penilaian Ideation (FR-IDE-005): muat rincian, gate, skor, hitung, kirim. */
-export function usePenilaianForm(ideaCode: string, onSelesai: () => void) {
+export function usePenilaianForm(ideaCode: string, onSelesai: (hasil: HasilNilai, demo: boolean) => void) {
   const [rincian, setRincian] = useState<RincianNilai | null>(null)
+  const [demo, setDemo] = useState(false)
   const [memuat, setMemuat] = useState(true)
   const [galat, setGalat] = useState('')
   const [jawaban, setJawaban] = useState<Record<string, boolean | undefined>>({})
@@ -28,15 +31,18 @@ export function usePenilaianForm(ideaCode: string, onSelesai: () => void) {
     setGalat('')
     void rincianNilai(ideaCode).then((res) => {
       if (batal) return
-      if (!res.ok) {
+      const dataDemo = !res.ok && res.offline ? rincianPenilaianDemo(ideaCode) : null
+      if (!res.ok && !dataDemo) {
         setGalat(res.offline ? 'Server /api belum aktif.' : `${res.kode}: ${res.pesan}`)
         setMemuat(false)
         return
       }
-      const d = res.data
+      const d = res.ok ? res.data : dataDemo!
+      setDemo(!res.ok)
       setRincian(d)
       const j: Record<string, boolean | undefined> = {}
       const cg: Record<string, string> = {}
+      for (const k of d.kriteria_gugur) j[k.kode] = false
       for (const g of d.gate) {
         j[g.kriteria_kode] = g.jawaban
         if (g.catatan) cg[g.kriteria_kode] = g.catatan
@@ -57,6 +63,7 @@ export function usePenilaianForm(ideaCode: string, onSelesai: () => void) {
         })
         setKategori(d.ide.kategori_project ?? '')
       }
+      if (!p && d.ide.kategori_project) setKategori(d.ide.kategori_project)
       setMemuat(false)
     })
     return () => {
@@ -91,21 +98,27 @@ export function usePenilaianForm(ideaCode: string, onSelesai: () => void) {
     setCatatanSkor((c) => ({ ...c, [kolom]: teks }))
   }
 
-  const kirim = async () => {
-    if (!rincian) return
+  const validasi = (): boolean => {
+    if (!rincian) return false
     const belum = rincian.kriteria_gugur.filter((k) => jawaban[k.kode] === undefined).map((k) => k.nama)
     if (belum.length > 0) {
       setGalat(`Jawab semua kriteria gugur: ${belum.join(', ')}`)
-      return
+      return false
     }
     if (!gugur && nilaiLokal === null) {
       setGalat('Lengkapi skor 1–5 untuk ketiga aspek.')
-      return
+      return false
     }
     if (!gugur && nilaiLokal !== null && nilaiLokal >= AMBANG_REVISI && !kategori) {
       setGalat('Kategori proyek (SS/QCC/QCP) wajib dipilih bila NILAI ≥ 65 (BR-307).')
-      return
+      return false
     }
+    setGalat('')
+    return true
+  }
+
+  const kirim = async () => {
+    if (!rincian || !validasi()) return
     setMemproses(true)
     setGalat('')
     const payload: PayloadNilai = {
@@ -126,11 +139,32 @@ export function usePenilaianForm(ideaCode: string, onSelesai: () => void) {
       }
       if (kategori) payload.kategori_project = kategori
     }
+    if (demo) {
+      const hasilDemo: HasilNilai = {
+        ok: true,
+        idea_code: ideaCode,
+        hasil_tahap_1: gugur ? 'GUGUR' : 'LOLOS',
+        skor: {
+          problem_definition: payload.skor?.problem_definition ?? null,
+          impact_scope: payload.skor?.impact_scope ?? null,
+          roi: payload.skor?.roi ?? null,
+        },
+        nilai: gugur ? null : nilaiLokal,
+        status_rekomendasi: gugur ? 'TIDAK_DIREKOMENDASIKAN' : (rekomendasi ?? 'TIDAK_DIREKOMENDASIKAN'),
+        kategori_project: payload.kategori_project ?? null,
+        status_tindak_lanjut: !gugur && nilaiLokal !== null && nilaiLokal >= AMBANG_REVISI ? 'ANTRIAN' : null,
+      }
+      setHasil(hasilDemo)
+      toast.success(`Penilaian ${ideaCode} disimulasikan (DATA DUMMY)`)
+      onSelesai(hasilDemo, true)
+      setMemproses(false)
+      return
+    }
     const res = await nilaiIde(ideaCode, payload)
     if (res.ok) {
       setHasil(res.data)
       toast.success(`Penilaian ${ideaCode} tersimpan`)
-      onSelesai()
+      onSelesai(res.data, false)
     } else if (res.offline) {
       setGalat('Server /api belum aktif — penilaian belum dapat dikirim.')
     } else {
@@ -141,6 +175,8 @@ export function usePenilaianForm(ideaCode: string, onSelesai: () => void) {
 
   return {
     rincian,
+    demo,
+    reviewer: bacaSesi()?.nama ?? '—',
     memuat,
     galat,
     jawaban,
@@ -158,6 +194,7 @@ export function usePenilaianForm(ideaCode: string, onSelesai: () => void) {
     catatGate,
     beriSkor,
     catatSkor,
+    validasi,
     kirim,
   }
 }

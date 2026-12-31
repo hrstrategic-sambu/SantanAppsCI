@@ -4,7 +4,7 @@ import { kirimGalat, kirimJson, kueri, tolakMetode } from '../../_lib/http'
 import { wajibIzin } from '../../_lib/auth'
 
 const KOLOM =
-  'idea_code, judul, unit_usaha, divisi, departemen, tahun_siklus, kategori_project, status, gagal, dikirim_pada, diperbarui_pada, ide_penilaian(nilai, status_rekomendasi, hasil_tahap_1, tanggal_dinilai, reviewer_nama)'
+  'idea_code, judul, nama_pengusul, unit_usaha, divisi, departemen, tahun_siklus, kategori_project, status, gagal, dikirim_pada, diperbarui_pada, ide_penilaian(nilai, status_rekomendasi, hasil_tahap_1, tanggal_dinilai, reviewer_nama)'
 
 interface PenilaianRingkas {
   nilai: number | null
@@ -17,7 +17,7 @@ interface PenilaianRingkas {
 /**
  * GET /api/ide/antrean-nilai — daftar ide untuk PR-303 (Penilaian Ideation).
  * Cakupan departemen diterapkan (FR-RBAC-002); izin `ide.nilai`.
- * Query: cari, unit, status (belum|sudah), ukuran (default 50, maks 200).
+ * Query: cari, unit, status (belum|sudah), ukuran (default 50, maks 1000).
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== 'GET') {
@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   if (!pengguna) return
 
   const supabase = db()
-  const ukuran = Math.min(200, Math.max(1, Number(kueri(req, 'ukuran') ?? '50') || 50))
+  const ukuran = Math.min(1000, Math.max(1, Number(kueri(req, 'ukuran') ?? '50') || 50))
   const statusNilai = (kueri(req, 'status') ?? '').toLowerCase()
 
   const dasar = supabase.from('ide').select(KOLOM)
