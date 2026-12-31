@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ClipboardCheck, X } from 'lucide-react'
+import { ArrowLeft, ClipboardCheck, History, X } from 'lucide-react'
 import type { HasilNilai } from '@/app/api/penilaian'
 import GateKriteria from '@/app/pages/penilaian/GateKriteria'
 import HasilPenilaian from '@/app/pages/penilaian/HasilPenilaian'
 import RincianIde from '@/app/pages/penilaian/RincianIde'
 import SkorAspek from '@/app/pages/penilaian/SkorAspek'
-import { AMBANG_REVISI, KATEGORI_SAH, LABEL_REKOMENDASI } from '@/app/pages/penilaian/konstanta'
+import { AMBANG_REVISI, KATEGORI_SAH, LABEL_REKOMENDASI, tanggalDDMMYYYY } from '@/app/pages/penilaian/konstanta'
 import { usePenilaianForm } from '@/app/pages/penilaian/usePenilaianForm'
 import { cn } from '@/app/utils/cn'
 
@@ -53,6 +53,25 @@ export default function FormPenilaian({ ideaCode, onKembali, onSelesai }: {
 
       <RincianIde ide={f.rincian.ide} target={f.rincian.target} dokumentasi={f.rincian.dokumentasi} />
 
+      {f.rincian.penilaian && (
+        <section className="rounded-2xl border border-[#BAE0F5] bg-[#EAF5FC] p-4">
+          <div className="flex items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white text-[#0369A1]"><History className="h-4 w-4" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#0C4A6E]">Riwayat penilaian terakhir</p>
+              <div className="mt-2 grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
+                <div><p className="text-slate-500">Dinilai</p><p className="mt-0.5 font-semibold text-slate-800">{tanggalDDMMYYYY(f.rincian.penilaian.tanggal_dinilai)}</p></div>
+                <div><p className="text-slate-500">Reviewer</p><p className="mt-0.5 truncate font-semibold text-slate-800">{f.rincian.penilaian.reviewer_nama}</p></div>
+                <div><p className="text-slate-500">Hasil validasi</p><p className="mt-0.5 font-semibold text-slate-800">{f.rincian.penilaian.hasil_tahap_1 === 'GUGUR' ? 'Gugur' : 'Lolos'}</p></div>
+                <div><p className="text-slate-500">Nilai</p><p className="mt-0.5 font-semibold tabular-nums text-slate-800">{f.rincian.penilaian.nilai ?? '—'}</p></div>
+                <div><p className="text-slate-500">Status</p><p className="mt-0.5 font-semibold text-slate-800">{LABEL_REKOMENDASI[f.rincian.penilaian.status_rekomendasi] ?? f.rincian.penilaian.status_rekomendasi}</p></div>
+              </div>
+              <p className="mt-3 text-[11px] text-[#0C4A6E]">Isian di bawah memuat penilaian terakhir. Menyimpan penilaian baru akan menggantikan data ini.</p>
+            </div>
+          </div>
+        </section>
+      )}
+
       <Kartu judul="Bagian I · Kriteria gugur">
         <GateKriteria kriteria={f.rincian.kriteria_gugur} jawaban={f.jawaban} catatan={f.catatanGate} onJawab={f.jawabGate} onCatatan={f.catatGate} />
         <div className={cn('mt-2 rounded-xl px-4 py-3 text-xs font-bold uppercase', f.gugur ? 'bg-[#FBEDED] text-[#9B3434]' : 'bg-[#E6EDF8] text-[#17294f]')}>
@@ -98,8 +117,8 @@ export default function FormPenilaian({ ideaCode, onKembali, onSelesai }: {
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#E6EDF8] text-[#1E376D]"><ClipboardCheck className="h-5 w-5" /></span>
               <button type="button" onClick={() => setKonfirmasi(false)} aria-label="Tutup" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
             </div>
-            <h2 id="judul-konfirmasi-nilai" className="mt-4 text-lg font-bold text-[#17294f]">Simpan penilaian?</h2>
-            <p className="mt-2 text-sm text-slate-600">{ideaCode} akan disimpan sebagai <strong>{ringkas}</strong>{f.kategori && !f.gugur ? ` dengan kategori ${f.kategori}` : ''}.</p>
+            <h2 id="judul-konfirmasi-nilai" className="mt-4 text-lg font-bold text-[#17294f]">{f.rincian.penilaian ? 'Ganti penilaian terakhir?' : 'Simpan penilaian?'}</h2>
+            <p className="mt-2 text-sm text-slate-600">{ideaCode} akan disimpan sebagai <strong>{ringkas}</strong>{f.kategori && !f.gugur ? ` dengan kategori ${f.kategori}` : ''}.{f.rincian.penilaian ? ' Data penilaian terakhir akan digantikan.' : ''}</p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setKonfirmasi(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Batal</button>
               <button type="button" disabled={f.memproses} onClick={() => void f.kirim().finally(() => setKonfirmasi(false))} className="rounded-xl bg-[#1E376D] px-4 py-2 text-sm font-semibold text-white hover:bg-[#162a54] disabled:opacity-60">{f.memproses ? 'Menyimpan…' : 'Ya, simpan'}</button>

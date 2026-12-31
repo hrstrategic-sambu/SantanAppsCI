@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { nilaiIde, rincianNilai, type HasilNilai, type PayloadNilai, type RincianNilai } from '@/app/api/penilaian'
 import { bacaSesi } from '@/app/auth/session'
-import { rincianPenilaianDemo } from '@/app/data/demoPenilaian'
+import { rincianPenilaianDemo, simpanPenilaianDemo } from '@/app/data/demoPenilaian'
 import { AMBANG_REVISI, hitungNilaiLokal, rekomendasiLokal } from '@/app/pages/penilaian/konstanta'
 
 const KOLOM_CATATAN: Record<string, string> = {
@@ -154,6 +154,24 @@ export function usePenilaianForm(ideaCode: string, onSelesai: (hasil: HasilNilai
         kategori_project: payload.kategori_project ?? null,
         status_tindak_lanjut: !gugur && nilaiLokal !== null && nilaiLokal >= AMBANG_REVISI ? 'ANTRIAN' : null,
       }
+      simpanPenilaianDemo(
+        ideaCode,
+        {
+          hasil_tahap_1: hasilDemo.hasil_tahap_1,
+          skor_problem_definition: hasilDemo.skor.problem_definition,
+          skor_impact_scope: hasilDemo.skor.impact_scope,
+          skor_roi: hasilDemo.skor.roi,
+          nilai: hasilDemo.nilai,
+          status_rekomendasi: hasilDemo.status_rekomendasi,
+          catatan_problem_definition: payload.skor?.catatan_problem_definition ?? null,
+          catatan_impact_scope: payload.skor?.catatan_impact_scope ?? null,
+          catatan_roi: payload.skor?.catatan_roi ?? null,
+          reviewer_nama: bacaSesi()?.nama ?? 'DEMO',
+          tanggal_dinilai: new Date().toISOString(),
+        },
+        payload.gate.map((g) => ({ kriteria_kode: g.kriteria_kode, jawaban: g.jawaban, catatan: g.catatan ?? null })),
+        hasilDemo.kategori_project,
+      )
       setHasil(hasilDemo)
       toast.success(`Penilaian ${ideaCode} disimulasikan (DATA DUMMY)`)
       onSelesai(hasilDemo, true)

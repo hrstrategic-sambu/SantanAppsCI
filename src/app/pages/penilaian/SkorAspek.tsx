@@ -23,10 +23,15 @@ export default function SkorAspek({ kriteria, skor, catatan, onSkor, onCatatan }
             <p className="mt-1 text-xs text-slate-500">{info?.pertanyaan}</p>
             {info && (
               <details className="group mt-3 text-xs">
-                <summary className="flex cursor-pointer list-none items-center gap-1 font-bold text-[#1E376D]"><ChevronRight className="h-3 w-3 transition-transform group-open:rotate-90" />Lihat panduan skor</summary>
-                <ol className="mt-2 space-y-1 rounded-xl bg-slate-50 p-3 text-slate-600">
-                  {info.panduan.map((p, i) => <li key={p}><strong className="text-[#1E376D]">{i + 1}</strong> — {p}</li>)}
-                </ol>
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 font-bold text-[#1E376D]">
+                  <ChevronRight className="h-3 w-3 fill-current transition-transform group-open:rotate-90" />
+                  Lihat panduan skor
+                </summary>
+                <ul className="mt-2 space-y-1 rounded-xl bg-[#F4F6FC] px-3 py-2.5 leading-relaxed text-slate-700">
+                  {info.panduan.map((p, i) => (
+                    <li key={p}>• Skor {i + 1}: {p}</li>
+                  ))}
+                </ul>
               </details>
             )}
             <div className="mt-3 inline-flex overflow-hidden rounded-lg border border-slate-200" role="group" aria-label={`Skor ${k.nama}`}>

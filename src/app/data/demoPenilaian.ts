@@ -31,7 +31,14 @@ export const ANTREAN_PENILAIAN_DEMO: BarisAntreanNilai[] = [
     ...dasar,
     idea_code: 'ID-2026-HED-04',
     judul: 'Monitoring jam kerja armada menggunakan GPS tracker',
+    nik: '05194',
     nama_pengusul: 'BRIAN FERNANDEZ',
+    jabatan: 'Supervisor Utility',
+    role: 'Supervisor',
+    peran_ci: 'NON1',
+    unit_usaha_karyawan: 'PT RSUP (Industry)',
+    divisi_karyawan: 'Utility Support',
+    departemen_karyawan: 'HED',
     unit_usaha: 'PT RSUP (Industry)',
     divisi: 'Utility Support',
     departemen: 'HED',
@@ -42,7 +49,14 @@ export const ANTREAN_PENILAIAN_DEMO: BarisAntreanNilai[] = [
     ...dasar,
     idea_code: 'ID-2026-PRD-11',
     judul: 'Standarisasi setting mesin pengisian untuk menekan reject',
+    nik: '10234',
     nama_pengusul: 'SITI RAHMAWATI',
+    jabatan: 'Operator Produksi',
+    role: 'Employee',
+    peran_ci: 'NON2',
+    unit_usaha_karyawan: 'PT Pulau Sambu (Guntung)',
+    divisi_karyawan: 'Produksi',
+    departemen_karyawan: 'Produksi Santan',
     unit_usaha: 'PT Pulau Sambu (Guntung)',
     divisi: 'Produksi',
     departemen: 'Produksi Santan',
@@ -63,7 +77,14 @@ export const ANTREAN_PENILAIAN_DEMO: BarisAntreanNilai[] = [
     ...dasar,
     idea_code: 'ID-2026-WHS-07',
     judul: 'Penataan ulang rak gudang dengan label QR',
+    nik: '07781',
     nama_pengusul: 'ANDI PRATAMA',
+    jabatan: 'Staff Gudang',
+    role: 'Employee',
+    peran_ci: 'CIS1',
+    unit_usaha_karyawan: 'PT RSTM',
+    divisi_karyawan: 'Supply Chain',
+    departemen_karyawan: 'Warehouse',
     unit_usaha: 'PT RSTM',
     divisi: 'Supply Chain',
     departemen: 'Warehouse',
@@ -81,7 +102,7 @@ export const ANTREAN_PENILAIAN_DEMO: BarisAntreanNilai[] = [
   },
 ]
 
-const ISI_DEMO: Record<string, Omit<RincianNilai['ide'], keyof BarisAntreanNilai | 'nik'> & { target: RincianNilai['target'] }> = {
+const ISI_DEMO: Record<string, Omit<RincianNilai['ide'], keyof BarisAntreanNilai> & { target: RincianNilai['target'] }> = {
   'ID-2026-HED-04': {
     scope_area: 'Dept. HED dan relasi',
     deskripsi_kondisi: 'Saat ini pencatatan jam kerja dan alokasi armada masih manual dan kurang akurat.',
@@ -121,18 +142,54 @@ const ISI_DEMO: Record<string, Omit<RincianNilai['ide'], keyof BarisAntreanNilai
   },
 }
 
+const SKOR_DEMO: Record<string, [number, number, number]> = {
+  'ID-2026-PRD-11': [5, 4, 5],
+  'ID-2026-WHS-07': [4, 4, 3],
+}
+
+/** Riwayat penilaian dummy di memori (hilang saat reload) agar "Nilai Kembali" menampilkan data terakhir. */
+const riwayatDemo = new Map<string, { penilaian: RincianNilai['penilaian']; gate: RincianNilai['gate']; kategori: string | null }>()
+
+export function simpanPenilaianDemo(
+  ideaCode: string,
+  penilaian: NonNullable<RincianNilai['penilaian']>,
+  gate: RincianNilai['gate'],
+  kategori: string | null,
+) {
+  riwayatDemo.set(ideaCode, { penilaian, gate, kategori })
+}
+
 export function rincianPenilaianDemo(ideaCode: string): RincianNilai | null {
   const baris = ANTREAN_PENILAIAN_DEMO.find((b) => b.idea_code === ideaCode)
   const isi = ISI_DEMO[ideaCode]
   if (!baris || !isi) return null
   const { target, ...detail } = isi
+  const tersimpan = riwayatDemo.get(ideaCode)
+  const skor = SKOR_DEMO[ideaCode]
+  const p = baris.ide_penilaian
+  const awal: RincianNilai['penilaian'] =
+    p && skor
+      ? {
+          hasil_tahap_1: p.hasil_tahap_1,
+          skor_problem_definition: skor[0],
+          skor_impact_scope: skor[1],
+          skor_roi: skor[2],
+          nilai: p.nilai,
+          status_rekomendasi: p.status_rekomendasi,
+          catatan_problem_definition: 'Data baseline sudah tersedia.',
+          catatan_impact_scope: null,
+          catatan_roi: null,
+          reviewer_nama: p.reviewer_nama,
+          tanggal_dinilai: p.tanggal_dinilai,
+        }
+      : null
   return {
-    ide: { ...baris, ...detail, nik: 'DEMO' },
+    ide: { ...baris, ...detail, kategori_project: tersimpan ? tersimpan.kategori : baris.kategori_project },
     target,
     kriteria_gugur: KRITERIA_GUGUR_DEMO,
     kriteria_skor: KRITERIA_SKOR_DEMO,
-    penilaian: null,
-    gate: [],
+    penilaian: tersimpan?.penilaian ?? awal,
+    gate: tersimpan?.gate ?? (awal ? KRITERIA_GUGUR_DEMO.map((k) => ({ kriteria_kode: k.kode, jawaban: false, catatan: null })) : []),
     dokumentasi: [],
   }
 }

@@ -11,10 +11,17 @@ export interface PenilaianRingkas {
 export interface BarisAntreanNilai {
   idea_code: string
   judul: string
+  nik: string
   nama_pengusul: string
   unit_usaha: string
   divisi: string
   departemen: string
+  unit_usaha_karyawan: string
+  divisi_karyawan: string
+  departemen_karyawan: string
+  jabatan: string | null
+  role: string | null
+  peran_ci: string | null
   tahun_siklus: number
   kategori_project: string | null
   status: string | null

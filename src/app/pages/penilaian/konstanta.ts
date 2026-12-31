@@ -63,11 +63,11 @@ export const INFO_SKOR: Record<string, { judul: string; pertanyaan: string; pand
     judul: 'Kejelasan Masalah & Kondisi Saat Ini (Problem Definition)',
     pertanyaan: 'Apakah masalah memiliki indikasi/bukti kondisi nyata (current status), data baseline, atau hanya asumsi tanpa dasar?',
     panduan: [
-      'Masalah tidak jelas dan hanya berupa asumsi.',
-      'Masalah disebutkan, tetapi bukti kondisi saat ini sangat minim.',
-      'Masalah cukup jelas dengan bukti kualitatif.',
-      'Masalah jelas dengan data baseline yang cukup.',
-      'Masalah sangat jelas, terukur, dan didukung data baseline yang kuat.',
+      'Penjelasan masalah hanya berupa keluhan pribadi, dugaan subjektif, atau asumsi sepihak, tidak ada data pendukung.',
+      'Masalah nyata diakui ada di lapangan, tetapi hanya diceritakan secara naratif/lisan tanpa pencatatan dan data yang rapi.',
+      'Kondisi eksisting dan alur masalah digambarkan cukup jelas secara kualitatif (tahu titik masalahnya di mana).',
+      'Masalah terdefinisi secara spesifik dan objektif, ada data baseline terukur rapi ATAU verifikasi gemba detail, disertai bukti lapangan lengkap. (referensi)',
+      'Masalah didefinisikan dengan kaidah 5W+1H yang sangat presisi, menunjukkan gap kinerja yang nyata dan kritis, ada data baseline terukur rapi DAN verifikasi gemba detail, disertai bukti lapangan lengkap. (referensi)',
     ],
   },
   IMPACT_SCOPE: {
