@@ -1,11 +1,10 @@
 {
-  "title": "SANTAN — Continuous Improvement | Sambu Group",
-  "description": "SANTAN — aplikasi Continuous Improvement (rebuild E-SANTAN): ideation, implementasi, charter, penilaian akhir, laporan hasil & saving, poin & hadiah, rekap capaian CI.",
-  "language": "id",
+  "description": "Review design layouts and visual details to help creators spot issues and improve their work.",
   "robots": {
     "index": false
   },
-  "openGraph": {
-    "image": "/favicon.png"
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
   }
 }

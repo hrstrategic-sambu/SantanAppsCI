@@ -138,15 +138,15 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
         aria-label={t('umum.bahasa')}
         title={t('umum.bahasa')}
         className={cn(
-          'relative flex h-[22px] w-[45px] shrink-0 items-center rounded-full bg-[#1A284F] px-1.5 text-[9px] font-bold uppercase text-white transition-colors',
+          'relative flex h-8 w-[64px] shrink-0 items-center rounded-full bg-[#1A284F] px-2 text-[11px] font-bold uppercase text-white transition-colors',
           lang === 'en' ? 'justify-start' : 'justify-end',
         )}
       >
         <span>{lang}</span>
         <span
           className={cn(
-            'absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-white shadow transition-all',
-            lang === 'en' ? 'right-1' : 'left-1',
+            'absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow transition-all',
+            lang === 'en' ? 'right-1.5' : 'left-1.5',
           )}
         />
       </button>
