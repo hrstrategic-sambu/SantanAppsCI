@@ -1,21 +1,8 @@
-import { useEffect, useState } from 'react'
-import { Bell, Building2, ChevronDown, LogOut } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Bell, ChevronDown, KeyRound, LogOut, User } from 'lucide-react'
 import { cn } from '@/app/utils/cn'
 import { useLang } from '@/app/context/LangContext'
-import { cariUnitUsaha } from '@/app/data/unitUsaha'
 import type { SesiDemo } from '@/app/auth/session'
-
-const KUNCI_TAHUN = 'santan_tahun_siklus_v1'
-
-function bacaTahun(): number {
-  try {
-    const v = Number(localStorage.getItem(KUNCI_TAHUN))
-    if (Number.isFinite(v) && v >= 2024 && v <= 2100) return v
-  } catch {
-    /* abaikan */
-  }
-  return new Date().getFullYear()
-}
 
 function inisial(nama: string): string {
   const bagian = nama.trim().split(/\s+/).filter(Boolean)
@@ -26,110 +13,143 @@ function inisial(nama: string): string {
 
 export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLogout: () => void }) {
   const { lang, setLang, t } = useLang()
-  const [tahun, setTahun] = useState<number>(() => bacaTahun())
-  const unit = cariUnitUsaha(sesi.unit)
+  const [profilTerbuka, setProfilTerbuka] = useState(false)
+  const profilRef = useRef<HTMLDivElement>(null)
+  const jumlahNotif = 2
 
   useEffect(() => {
-    try {
-      localStorage.setItem(KUNCI_TAHUN, String(tahun))
-    } catch {
-      /* abaikan */
+    if (!profilTerbuka) return
+    const onOutside = (e: MouseEvent) => {
+      if (profilRef.current && !profilRef.current.contains(e.target as Node)) {
+        setProfilTerbuka(false)
+      }
     }
-  }, [tahun])
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfilTerbuka(false)
+    }
+    document.addEventListener('mousedown', onOutside)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onOutside)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [profilTerbuka])
 
-  const opsiTahun = [tahun - 1, tahun, tahun + 1]
+  const subjudul = sesi.peran?.[0]
+    ? sesi.peran[0].replace(/_/g, ' ')
+    : `ID: ${sesi.idKaryawan}`
 
   return (
-    <div className="flex items-center gap-1.5">
-      {/* Chip unit usaha */}
-      <div
-        className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-[#F4F6FC] px-2.5 py-1.5 md:flex"
-        title={sesi.unit || 'Unit usaha belum dipilih'}
-      >
-        {unit?.logo ? (
-          <img src={unit.logo} alt={unit.kode} className="h-6 w-6 object-contain" />
-        ) : (
-          <Building2 className="h-4 w-4 text-[#1A284F]" />
-        )}
-        <span className="max-w-[150px] truncate text-xs font-semibold text-[#1A284F]">
-          {sesi.unit || '—'}
-        </span>
-      </div>
-
-      {/* Tahun siklus */}
-      <label className="hidden items-center gap-1 text-xs font-semibold text-slate-500 sm:flex">
-        <span className="sr-only">{t('umum.tahunSiklus')}</span>
-        <select
-          value={tahun}
-          onChange={(e) => setTahun(Number(e.target.value))}
-          className="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-[#1A284F] outline-none focus:border-[#1A284F]"
-          title={t('umum.tahunSiklus')}
-        >
-          {opsiTahun.map((th) => (
-            <option key={th} value={th}>
-              {th}
-            </option>
-          ))}
-        </select>
-      </label>
-
+    <div className="flex items-center gap-3">
       {/* Notifikasi */}
       <button
         type="button"
         title={t('umum.notifikasi')}
         aria-label={t('umum.notifikasi')}
-        className="relative rounded-xl p-2 text-slate-500 transition-colors hover:bg-[#F4F6FC] hover:text-[#1A284F]"
+        className="relative rounded-xl p-2 text-slate-600 transition-colors hover:bg-[#F4F6FC] hover:text-[#1A284F]"
       >
-        <Bell className="h-[18px] w-[18px]" />
+        <Bell className="h-5 w-5" />
+        {jumlahNotif > 0 && (
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">
+            {jumlahNotif}
+          </span>
+        )}
       </button>
 
-      {/* Bahasa ID/EN */}
-      <div className="flex overflow-hidden rounded-xl border border-slate-200" role="group" aria-label={t('umum.bahasa')}>
-        {(['id', 'en'] as const).map((kode) => (
-          <button
-            key={kode}
-            type="button"
-            onClick={() => setLang(kode)}
-            className={cn(
-              'px-2 py-1.5 text-[11px] font-bold uppercase transition-colors',
-              lang === kode
-                ? 'bg-[#1A284F] text-white'
-                : 'bg-white text-slate-500 hover:bg-[#F4F6FC] hover:text-[#1A284F]',
-            )}
-            aria-pressed={lang === kode}
-          >
-            {kode}
-          </button>
-        ))}
-      </div>
+      {/* Pemisah vertikal */}
+      <span className="hidden h-7 w-px bg-slate-200 sm:block" aria-hidden="true" />
 
       {/* Menu pengguna */}
-      <details className="relative">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-200 px-2 py-1.5 transition-colors hover:bg-[#F4F6FC] [&::-webkit-details-marker]:hidden">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1A284F] text-[11px] font-bold text-white">
+      <div ref={profilRef} className="relative">
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={profilTerbuka}
+          onClick={() => setProfilTerbuka((v) => !v)}
+          className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-[#F4F6FC]"
+        >
+          <div className="hidden text-right leading-tight md:block">
+            <p className="max-w-[140px] truncate text-sm font-semibold text-slate-800">
+              {sesi.nama}
+            </p>
+            <p className="max-w-[140px] truncate text-[11px] text-slate-500">{subjudul}</p>
+          </div>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-[#F4F6FC] text-xs font-bold text-[#1A284F]">
             {inisial(sesi.nama)}
           </span>
-          <span className="hidden max-w-[120px] truncate text-xs font-semibold text-[#1A284F] md:block">
-            {sesi.nama}
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
-        </summary>
-        <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-          <div className="rounded-xl bg-[#F4F6FC] px-3 py-2">
-            <p className="truncate text-sm font-semibold text-[#1A284F]">{sesi.nama}</p>
-            <p className="truncate text-[11px] text-slate-500">ID: {sesi.idKaryawan}</p>
-            <p className="truncate text-[11px] text-slate-500">{sesi.unit}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[#B84A4A] transition-colors hover:bg-[#FBECE5]"
+          <ChevronDown
+            className={cn(
+              'h-4 w-4 text-slate-400 transition-transform',
+              profilTerbuka && 'rotate-180',
+            )}
+          />
+        </button>
+
+        {profilTerbuka && (
+          <div
+            role="menu"
+            className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
           >
-            <LogOut className="h-4 w-4" />
-            {t('umum.keluar')}
-          </button>
-        </div>
-      </details>
+            <div className="border-b border-slate-100 px-4 py-3">
+              <p className="truncate text-sm font-bold text-slate-800">{sesi.nama}</p>
+              <p className="truncate text-xs text-slate-500">{subjudul}</p>
+            </div>
+
+            <div className="p-1.5">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => setProfilTerbuka(false)}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-[#F4F6FC]"
+              >
+                <User className="h-4 w-4 text-slate-400" />
+                View Profile
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => setProfilTerbuka(false)}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-[#F4F6FC]"
+              >
+                <KeyRound className="h-4 w-4 text-[#6366F1]" />
+                Change Password
+              </button>
+            </div>
+
+            <div className="border-t border-slate-100 p-1.5">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={onLogout}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#B84A4A] transition-colors hover:bg-[#FBECE5]"
+              >
+                <LogOut className="h-4 w-4" />
+                {t('umum.keluar')}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Toggle bahasa EN/ID */}
+      <button
+        type="button"
+        onClick={() => setLang(lang === 'en' ? 'id' : 'en')}
+        aria-label={t('umum.bahasa')}
+        title={t('umum.bahasa')}
+        className={cn(
+          'relative flex h-8 w-[64px] shrink-0 items-center rounded-full bg-[#1A284F] px-2 text-[11px] font-bold uppercase text-white transition-colors',
+          lang === 'en' ? 'justify-start' : 'justify-end',
+        )}
+      >
+        <span>{lang}</span>
+        <span
+          className={cn(
+            'absolute top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white shadow transition-all',
+            lang === 'en' ? 'right-1.5' : 'left-1.5',
+          )}
+        />
+      </button>
     </div>
   )
 }
