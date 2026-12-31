@@ -61,6 +61,13 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `POST` | `/api/rekap/hitung` | FR-REK-003 (PR-801) | `api/rekap/hitung.ts` |
 | `POST` | `/api/rekap/final` | BR-712 | `api/rekap/final.ts` |
 | `POST` | `/api/rekap/ekspor` | FR-REK-004 (PR-802) | `api/rekap/ekspor.ts` |
+| `GET`·`POST` | `/api/sesi` | FR-AKH-002 (PR-503) | `api/sesi/index.ts` |
+| `GET` | `/api/sesi/{id}` | FR-AKH-002 | `api/sesi/[id].ts` |
+| `POST` | `/api/sesi/{id}/status` | FR-AKH-002 (BR-407) | `api/sesi/[id]/status.ts` |
+| `POST` | `/api/sesi/{id}/panelis` | FR-AKH-002 (BR-407, BR-410) | `api/sesi/[id]/panelis.ts` |
+| `POST` | `/api/sesi/{id}/nilai` | FR-AKH-002 (BR-407) | `api/sesi/[id]/nilai.ts` |
+| `GET`·`POST` | `/api/penilaian-akhir/{idea_code}` | FR-AKH-001, FR-AKH-003 (PR-504/505) | `api/penilaian-akhir/[idea_code].ts` |
+| `GET`·`POST` | `/api/berita-acara/{sesi_id}` | FR-AKH-004 (BR-410) | `api/berita-acara/[sesi_id].ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -92,6 +99,11 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `charter.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE, PANELIS, ADMINISTRATOR (+ cakupan) |
 | `charter.kelola` | CI_ADVOCATE, KOMITE (+ cakupan) |
 | `presentasi.nilai` | PANELIS, KOMITE |
+| `sesi.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, PANELIS, KOMITE, ADMINISTRATOR |
+| `sesi.kelola` | KOMITE, ADMINISTRATOR |
+| `sesi.nilai` | PANELIS, KOMITE (+ verifikasi nama & 4 digit terakhir NIK panelis) |
+| `penilaian_akhir.kelola` | KOMITE |
+| `berita_acara.kelola` | KOMITE, ADMINISTRATOR |
 | `poin.standar` | KOMITE, ADMINISTRATOR |
 | `poin.kelola` | KOMITE, ADMINISTRATOR |
 | `poin.koreksi` | KOMITE |
@@ -122,6 +134,20 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `POST /api/charter/{idea_code}` — body `{ business_case, peluang_masalah, goal_statement, project_scope, target_selesai, target_mulai?, milestone?, link_presentasi? }` (tanggal `YYYY-MM-DD`). Kolom wajib kosong / tanggal salah → `E-CHT-001`; `target_mulai > target_selesai` → `E-VAL-001`. Buat → `versi = 1`; perbarui → `versi + 1` (revisi). Audit `CHARTER/BUAT|UBAH` (gagal ⇒ perubahan dibatalkan).
 - `POST /api/charter/{idea_code}/presentasi` — body `{ presentasi_ke?, tanggal_presentasi?, skor: [{ kriteria_kode, skor }], keputusan, catatan? }`. Seluruh pilar aktif wajib diskor 1–5 (`E-VAL-001` + daftar `belum_diskor`/`skor_tidak_sah`); `nilai_pilar = bobot × skor × 20`, `total_skor = Σ` (BR-403); `status_skor` dari ambang `pengaturan_sistem` (85 / 70 / 50 → `APPROVED_HIGH_POTENTIAL` / `APPROVED_STANDARD` / `REVISED` / `REJECTED_DROP`, BR-404); `keputusan` ∈ DIJADWALKAN · DISETUJUI · REVISI · DITOLAK. `presentasi_ke` kosong → otomatis `maks + 1` (maks 20). Upsert per (ide, ke-n) (BR-405). Balasan menyertakan `rincian` pilar + `gerbang_dijalankan` (`diperlukan`, `terbuka` = QCC/QCP **dan** keputusan `DISETUJUI`) — inilah yang dibaca endpoint `POST /api/implementasi/{idea_code}/status` untuk `E-IMP-005`. Audit `CHARTER/PRESENTASI` (gagal ⇒ data dipulihkan).
 - Catatan: keputusan presentasi di endpoint ini diisi oleh peran `PANELIS` atau `KOMITE` (asumsi tata kelola; FRD tidak mengunci aktor per-field). `nilai_panelis` per panelis (G3) belum dipakai — endpoint ini menyimpan agregat `charter_presentasi`.
+
+### Sesi panelis, penilaian akhir & berita acara (gelombang 3b) `api/_lib/sesi.ts`
+
+- `GET /api/sesi?ide=<IDEA CODE>&jenis=&status=` — daftar sesi (maks 100, terbaru dulu) + `ide(idea_code, judul, kategori_project, status)` + `sesi_panelis(count)`; izin `sesi.baca`.
+- `POST /api/sesi` — body `{ idea_code, jenis, tanggal, jam?, lokasi?, panelis?: [{ nik }] }`. `jenis` ∈ `PRESENTASI_CHARTER` · `PENILAIAN_AKHIR`; sesi `PENILAIAN_AKHIR` hanya untuk proyek `SELESAI` (FR-AKH-001); NIK panelis harus ada & aktif di `master_karyawan`; **token sesi** acak 18 byte base64url dibuat server. Balasan 201 `{ id, token, status: 'TERJADWAL', panelis, jumlah_panelis }`. Audit `SESI/JADWALKAN` (gagal ⇒ sesi + panelis dihapus). Izin `sesi.kelola`.
+- `GET /api/sesi/{id}` — `sesi` (dengan `ide`) + `panelis` + `nilai` + `kriteria` aktif (5 pilar charter atau item `master_kriteria_akhir` kelompok `SS`/`QCC_QCP` sesuai `kategori_project`) + `rata` per kriteria + `berita_acara`. Izin `sesi.baca`.
+- `POST /api/sesi/{id}/status` — body `{ ke: 'DIBUKA' | 'DITUTUP' }`; hanya `TERJADWAL→DIBUKA→DITUTUP`, transisi lain ditolak dengan daftar `diizinkan`; mengisi `dibuka_pada`/`ditutup_pada`. Audit `SESI/BUKA|TUTUP` (gagal ⇒ status & waktu dipulihkan). Izin `sesi.kelola`.
+- `POST /api/sesi/{id}/panelis` — `{ nik }` tambah panelis (ditolak bila sesi `DITUTUP`, NIK nonaktif, atau duplikat) **atau** `{ sesi_panelis_id, hadir }` tandai kehadiran (BR-410). Audit `SESI/TAMBAH_PANELIS|KEHADIRAN`. Izin `sesi.kelola`.
+- `POST /api/sesi/{id}/nilai` — body `{ nik, pin (4 digit terakhir NIK), nama?, skor: [{ kriteria_kode, skor 1–5 }] }`. Sesi harus `DIBUKA`; panelis harus terdaftar pada sesi; `verifikasiPanelis` mencocokkan 4 digit terakhir NIK (`E-AUTH-003`) dan nama bila dikirim. Seluruh kriteria aktif wajib diskor (`E-VAL-001` + `belum_diskor`/`skor_tidak_sah`); `nilai = bobot × skor × 20` (`hitungNilaiPanelis`). Pengiriman ulang **mengganti** baris yang sama (upsert `sesi_id, sesi_panelis_id, kriteria_kode`, BR-407) + menandai `hadir = true`. Audit `SESI/NILAI_PANELIS` (gagal ⇒ skor sebelumnya dipulihkan). Izin `sesi.nilai`.
+- `GET /api/penilaian-akhir/{idea_code}` — `ide`, `kelompok`, `kriteria` aktif, `penilaian` (PA + `items`) atau null, `sesi` penilaian akhir, `rata_panelis` per kriteria (gabungan sesi ide). `kriteria_kosong = true` bila `master_kriteria_akhir` belum diisi. Izin `charter.baca`.
+- `POST /api/penilaian-akhir/{idea_code}` — body `{ sesi_id?, items?: [{ kriteria_kode, nilai_item 0–100 }], nilai_akhir?, catatan? }`. Semua kriteria aktif wajib dinilai bila `items` dikirim; `nilai_akhir` default = Σ item; semua item 0–100. **BR-409**: nilai akhir pertama hanya bila sesi `PENILAIAN_AKHIR` sudah dijadwalkan (bila `sesi_id` kosong dipakai sesi terbaru; `sesi_id` eksplisit harus milik ide & berjenis `PENILAIAN_AKHIR`); proyek wajib `SELESAI` (FR-AKH-001) kecuali nilai akhir sudah ada sebelumnya. Band poin dari `standar_poin` (`band_skor.ambang_tengah`/`ambang_tinggi`, default 70 / 84,9 → `DASAR`/`TENGAH`/`TERTINGGI`, BR-408). Upsert `penilaian_akhir` per ide + ganti `penilaian_akhir_item`. Audit `PENILAIAN_AKHIR/TETAPKAN` (gagal ⇒ PA + item sebelumnya dipulihkan). Izin `penilaian_akhir.kelola` (KOMITE).
+- `GET /api/berita-acara/{sesi_id}` — `sesi` (dengan `ide`) + `panelis` + `nilai` + `rata` + `berita_acara` (bila ada). Izin `charter.baca`.
+- `POST /api/berita-acara/{sesi_id}` — body `{ hasil? }`. Satu berita acara per sesi (duplikat → `E-VAL-001`); `hasil` kosong disusun server: jenis sesi, ide, tanggal, jumlah panelis & hadir, rata-rata skor panelis, plus hasil resmi (presentasi charter terakhir atau `penilaian_akhir`). Nomor `BA/<tahun>/<8 id sesi>`. `path_storage` masih `null` — berkas PDF di bucket `santan-lampiran` belum dibuat server. Audit `BERITA_ACARA/BUAT` (gagal ⇒ dihapus). Izin `berita_acara.kelola`.
+- Catatan: mesin poin tahap `HASIL` (BR-605) masih menunggu integrasi usulan poin dengan `penilaian_akhir`; `master_kriteria_akhir` tetap kosong sampai item/bobot dimuat dari sheet E-SANTAN lewat `/referensi/kriteria` (FR-SET-004).
 
 ### Master karyawan — unggah (gelombang 2c)
 
@@ -215,4 +241,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), halaman `/rekap/kirim` (UI kirim POJS). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), laporan hasil & saving + verifikasi saving (FR-HSL-001…005, G3), berkas PDF berita acara di `santan-lampiran`, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), halaman `/rekap/kirim` (UI kirim POJS), UI sesi panelis / penilaian akhir / berita acara. Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
