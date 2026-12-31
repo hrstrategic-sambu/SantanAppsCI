@@ -8,6 +8,7 @@ import MasterKaryawanPage from '@/app/pages/MasterKaryawanPage'
 import IdeationFormPage from '@/app/pages/IdeationFormPage'
 import IdeSayaPage from '@/app/pages/IdeSayaPage'
 import PenilaianIdeationPage from '@/app/pages/PenilaianIdeationPage'
+import ImplementasiPage from '@/app/pages/ImplementasiPage'
 import PlaceholderPage from '@/app/pages/PlaceholderPage'
 import { semuaRuteMenu } from '@/app/navigation/menuConfig'
 
@@ -19,6 +20,7 @@ const RUTE_KHUSUS = new Set([
   '/ideation/form',
   '/ideation/status',
   '/ideation/penilaian',
+  '/implementasi/kanban',
 ])
 
 export default function AppRoutes() {
@@ -40,6 +42,7 @@ export default function AppRoutes() {
           <Route path="/ideation/form" element={<IdeationFormPage />} />
           <Route path="/ideation/status" element={<IdeSayaPage />} />
           <Route path="/ideation/penilaian" element={<PenilaianIdeationPage />} />
+          <Route path="/implementasi/kanban" element={<ImplementasiPage />} />
           {rutePlaceholder.map((r) => (
             <Route key={r.to} path={r.to} element={<PlaceholderPage judulKey={r.labelKey} />} />
           ))}
