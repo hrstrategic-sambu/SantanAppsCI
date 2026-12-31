@@ -55,6 +55,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `POST` | `/api/poin/tukar` | FR-POIN-007 (PR-705) | `api/poin/tukar.ts` |
 | `GET` | `/api/poin/penukaran` | FR-POIN-007 | `api/poin/penukaran/index.ts` |
 | `POST` | `/api/poin/penukaran/status` | FR-POIN-007 (BR-609) | `api/poin/penukaran/status.ts` |
+| `GET`·`POST` | `/api/poin/tertinggal` | FR-POIN-008 (BR-611) | `api/poin/tertinggal.ts` |
+| `POST` | `/api/poin/terapkan` | FR-POIN-008 (BR-611) | `api/poin/terapkan.ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -136,7 +138,19 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `POST /api/poin/tukar` — body `{ kode }` atau `{ hadiah_id }`: hadiah harus aktif, stok > 0, batas per orang per tahun belum tercapai (menghitung `DIAJUKAN`/`SIAP_DIAMBIL`/`DISERAHKAN` tahun berjalan), saldo cukup (view). Membuat `penukaran_hadiah` `DIAJUKAN` dengan nomor `TH-<tahun>-<base36 waktu>` → **poin ditahan**. Audit `POIN/AJUKAN_TUKAR` (gagal ⇒ penukaran dihapus). Balasan memuat `saldo_sebelum`/`saldo_setelah`.
 - `GET /api/poin/penukaran[?status=&nik=&semua=true&halaman=&ukuran=]` — daftar penukaran (embed `katalog_hadiah(kode,nama)`); pengguna biasa hanya miliknya; `semua=true` khusus KOMITE/ADMIN.
 - `POST /api/poin/penukaran/status` — body `{ id, ke, catatan? }`; transisi sah (BR-609): `DIAJUKAN → SIAP_DIAMBIL` (set `diproses_oleh`), `SIAP_DIAMBIL → DISERAHKAN` (set `tanggal_proses`, **stok hadiah −1** dengan update bersyarat `stok = lama` agar tidak balapan), `DIAJUKAN | SIAP_DIAMBIL → DIBATALKAN` (catatan wajib → poin kembali penuh). Transisi lain → `E-VAL-001` + daftar `diizinkan`. Izin `poin.kelola`; audit `POIN/UBAH_PENUKARAN` (gagal ⇒ status & stok dipulihkan).
-- Belum diimplementasikan di G4: **hitung poin tertinggal** (usulan baris dari hak poin ide/proyek, BR-611) dan penulisan poin otomatis saat `HASIL`/`GAGAL` (pembagian poin tim BR-604 dengan sisa ke KETUA).
+- Belum diimplementasikan di G4a: **hitung poin tertinggal** dan penulisan poin otomatis tahap HASIL/GAGAL — sudah dikerjakan di G4b (di bawah).
+
+### Poin & hadiah — gelombang 4b (poin tertinggal, BR-611)
+
+- `api/_lib/poinHitung.ts` — fungsi murni: `bandSkorDari(nilai, 70, 84.9)` (BR-408), `bagiPoinTim(poinTim, tim, bobotPeran)` (BR-604: `floor(poin_tim × bobot ÷ total_bobot)`, sisa ke **KETUA** atau bobot terbesar, bobot 0 = tanpa poin), `bacaStandar(rows)` (uraikan `standar_poin` → poin tim per band, poin orang per tahap, bobot peran, ambang), `poinTimUntuk`, `poinOrangUntuk`.
+- `api/_lib/poinUsulan.ts` — `hitungUsulan(tahun)` (pure-read, tidak menulis):
+  - **IDE berpoin**: ide dengan penilaian LOLOS & `NILAI ≥ 65` → poin `poin_orang[kat].IDE` untuk pengusul, urut `tanggal_dinilai`, dibatasi kuota `poin.kuota_ide_per_orang_per_tahun` (0 = tanpa batas; kelebihan dicatat di `catatan`, BR-606).
+  - **IDE tidak direkomendasikan / gugur**: `poin_orang[kat].TOLAK` (jika > 0) → sumber `IDE_TIDAK_DIREKOMENDASIKAN` / `IDE_GUGUR`.
+  - **CHARTER**: presentasi terakhir `DISETUJUI` → `poin_orang[kat].SETUJU` untuk tiap anggota tim ber-bobot > 0 yang `ditambahkan_pada ≤ diputuskan_pada` (beku, BR-607).
+  - **GAGAL**: ide `gagal = true` → `poin_orang[kat].GAGAL` untuk anggota tim ber-bobot > 0.
+  - Dedup terhadap `buku_poin` tahun tsb. dengan kunci `${nik}|${tahap}|${sumber}|${ide_id}`; tahap **HASIL** belum dihitung (menunggu nilai akhir FR-AKH-003).
+- `GET·POST /api/poin/tertinggal` — body/kueri `{ tahun? }`; izin `poin.koreksi` (KOMITE); balasan `{ tahun, kuota_ide, usulan:[{kunci, nik, nama, dept, tahap, kategori, peran, poin, sumber, keterangan, ide_id}], per_tahap, catatan }`.
+- `POST /api/poin/terapkan` — body `{ tahun?, pilih: string[] }`; server **menghitung ulang** usulan (angka klien tidak dipercaya), menyaring `pilih`, lalu menulis `buku_poin` jenis **MASUK** (`dicatat_oleh` = Komite) per 100 baris; audit `POIN/TERAPKAN_POIN` (jumlah, total poin, kunci, id mutasi); kegagalan audit ⇒ `E-AUDIT-001` + `id_mutasi` (baris append-only tidak dapat dihapus).
 
 ## 3. Format galat
 
@@ -186,4 +200,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), hitung poin tertinggal + penulisan poin otomatis (BR-604/BR-611), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin otomatis tahap HASIL (butuh nilai akhir), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live), layar `/poin/standar` (kelola parameter poin). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.

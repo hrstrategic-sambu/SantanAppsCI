@@ -111,3 +111,59 @@ export function simpanKoreksi(p: { nik: string; poin: number; alasan: string; ta
     { method: 'POST', body: JSON.stringify(p) },
   )
 }
+
+export interface UsulanPoin {
+  kunci: string
+  nik: string
+  nama: string
+  dept: string | null
+  tahap: string
+  kategori: string | null
+  peran: string | null
+  poin: number
+  sumber: string
+  keterangan: string
+  ide_id: string | null
+}
+
+export interface HasilUsulan {
+  tahun: number
+  kuota_ide: number
+  usulan: UsulanPoin[]
+  per_tahap: Record<string, { jumlah: number; poin: number }>
+  catatan: string[]
+}
+
+/** POST /api/poin/tertinggal — hitung usulan poin tertinggal (BR-611, tidak menulis). */
+export function hitungTertinggal(tahun?: number) {
+  return panggilApi<HasilUsulan>('/api/poin/tertinggal', { method: 'POST', body: JSON.stringify({ tahun }) })
+}
+
+/** POST /api/poin/terapkan — terapkan usulan terpilih sebagai baris MASUK. */
+export function terapkanPoin(tahun: number, pilih: string[]) {
+  return panggilApi<{ ok: true; tahun: number; diterapkan: number; total_poin: number; id_mutasi: string[] }>(
+    '/api/poin/terapkan',
+    { method: 'POST', body: JSON.stringify({ tahun, pilih }) },
+  )
+}
+
+export interface BarisStandar {
+  kunci: string
+  nilai: unknown
+  keterangan: string | null
+  diperbarui_pada: string
+  diperbarui_oleh: string | null
+}
+
+/** GET /api/poin/standar — parameter standar poin + kuota ide. */
+export function ambilStandar() {
+  return panggilApi<{ baris: BarisStandar[]; kuota_ide_per_orang_per_tahun: unknown }>('/api/poin/standar')
+}
+
+/** PATCH /api/poin/standar/{kunci} — ubah parameter (tidak retroaktif, BR-608). */
+export function ubahStandar(kunci: string, nilai: unknown) {
+  return panggilApi<{ ok: true; kunci: string; nilai: unknown }>(
+    `/api/poin/standar/${encodeURIComponent(kunci)}`,
+    { method: 'PATCH', body: JSON.stringify({ nilai }) },
+  )
+}
