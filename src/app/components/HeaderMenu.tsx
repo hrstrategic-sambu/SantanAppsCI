@@ -13,6 +13,21 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
   const [terbuka, setTerbuka] = useState<string | null>(null);
   const [subTerbuka, setSubTerbuka] = useState<string | null>(null);
   const wadahRef = useRef<HTMLDivElement>(null);
+  const timerTutup = useRef<number | null>(null);
+
+  const batalTutup = () => {
+    if (timerTutup.current !== null) window.clearTimeout(timerTutup.current);
+    timerTutup.current = null;
+  };
+  const tutupSetelahKeluar = () => {
+    batalTutup();
+    timerTutup.current = window.setTimeout(() => {
+      setTerbuka(null);
+      setSubTerbuka(null);
+    }, 140);
+  };
+
+  useEffect(() => batalTutup, []);
 
   useEffect(() => {
     setTerbuka(null);
@@ -96,13 +111,13 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
             key={m.id}
             className="relative"
             onPointerEnter={(e) => {
-              if (e.pointerType === "mouse") setTerbuka(m.id);
+              if (e.pointerType !== "mouse") return;
+              batalTutup();
+              if (terbuka !== m.id) setSubTerbuka(null);
+              setTerbuka(m.id);
             }}
             onPointerLeave={(e) => {
-              if (e.pointerType === "mouse") {
-                setTerbuka(null);
-                setSubTerbuka(null);
-              }
+              if (e.pointerType === "mouse") tutupSetelahKeluar();
             }}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget)) setTerbuka(null);
@@ -138,7 +153,14 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
                       : "text-slate-700 hover:bg-[#E5EDF8] hover:text-[#17294f]",
                   );
                   return (
-                    <div key={a.to} onPointerEnter={() => setSubTerbuka(punyaAnak ? a.to : null)}>
+                    <div
+                      key={a.to}
+                      onPointerEnter={(e) => {
+                        if (e.pointerType !== "mouse") return;
+                        batalTutup();
+                        setSubTerbuka(punyaAnak ? a.to : null);
+                      }}
+                    >
                       {punyaAnak ? (
                         <button type="button" aria-expanded={subBuka} className={kelasItem} onClick={() => setSubTerbuka(subBuka ? null : a.to)}>
                           <span className="size-1.5 rounded-full" style={{ backgroundColor: warna }} />
