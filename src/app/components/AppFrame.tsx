@@ -39,21 +39,21 @@ export default function AppFrame() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white font-sans text-gray-800">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="flex h-16 items-center gap-3 px-4 md:px-6">
+      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-[0_4px_18px_#17294f0c]">
+        <div className="flex h-16 items-center gap-1 bg-[linear-gradient(110deg,#142343,#213d70_62%,#174e65)] px-3 md:px-7">
           <Link to="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="SANTAN">
-            <img src={logoSG} alt="Sambu Group" className="h-8 object-contain" />
-            <span className="hidden text-[11px] font-bold uppercase tracking-[0.22em] text-[#1A284F] sm:block">
+            <img src={logoSG} alt="Sambu Group" className="h-8 object-contain brightness-0 invert" />
+            <span className="hidden border-l border-white/25 pl-4 ml-2 text-base font-extrabold tracking-[0.18em] text-white sm:block">
               SANTAN
+              <span className="block text-[9px] font-medium tracking-[0.13em] text-cyan-100">Continuous Improvement</span>
             </span>
           </Link>
 
-          <HeaderMenu peran={sesi.peran} />
 
           <div className="ml-auto flex items-center gap-1.5">
             <button
               type="button"
-              className="rounded-xl p-2 text-slate-500 transition-colors hover:bg-[#F4F6FC] hover:text-[#1A284F] lg:hidden"
+              className="rounded-xl p-2 text-white hover:bg-white/10 lg:hidden"
               onClick={() => setMenuPonsel((v) => !v)}
               aria-label="Menu"
               aria-expanded={menuPonsel}
@@ -64,8 +64,10 @@ export default function AppFrame() {
           </div>
         </div>
 
+        <HeaderMenu peran={sesi.peran} />
+
         {tabs.length > 0 && (
-          <div className="border-t border-slate-100 px-4 py-2 md:px-6">
+          <div className="border-t border-slate-100 bg-slate-50 px-4 py-2 md:px-6">
             <ModuleTabBar tabs={tabs} />
           </div>
         )}
@@ -73,7 +75,7 @@ export default function AppFrame() {
         {menuPonsel && (
           <nav
             aria-label="Menu (ponsel)"
-            className="max-h-[70vh] overflow-y-auto border-t border-slate-100 px-4 py-3 lg:hidden"
+            className="max-h-[70vh] overflow-y-auto border-t border-slate-100 bg-slate-50 px-4 py-3 lg:hidden"
           >
             {menu.map((m) => {
               const Ikon = m.icon

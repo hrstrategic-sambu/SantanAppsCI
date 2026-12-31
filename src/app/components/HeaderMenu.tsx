@@ -1,114 +1,145 @@
-import { useEffect, useRef, useState } from 'react'
-import { NavLink, useLocation } from 'react-router'
-import { ChevronDown } from 'lucide-react'
-import { cn } from '@/app/utils/cn'
-import { useLang } from '@/app/context/LangContext'
-import { menuTerlihat, type Peran } from '@/app/navigation/menuConfig'
-
-const KELAS_PIL_AKTIF = 'bg-[#1A284F] text-white shadow-sm'
-const KELAS_PIL_NONAKTIF = 'text-slate-600 hover:bg-[#F4F6FC] hover:text-[#1A284F]'
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/app/utils/cn";
+import { useLang } from "@/app/context/LangContext";
+import { menuTerlihat, type Peran } from "@/app/navigation/menuConfig";
 
 /** Menu utama horizontal (menu bar header) dengan sub-menu dropdown. */
 export default function HeaderMenu({ peran }: { peran: Peran[] }) {
-  const { t } = useLang()
-  const lokasi = useLocation()
-  const [terbuka, setTerbuka] = useState<string | null>(null)
-  const wadahRef = useRef<HTMLDivElement>(null)
+  const { t } = useLang();
+  const lokasi = useLocation();
+  const [terbuka, setTerbuka] = useState<string | null>(null);
+  const wadahRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setTerbuka(null)
-  }, [lokasi.pathname])
+    setTerbuka(null);
+  }, [lokasi.pathname]);
 
   useEffect(() => {
-    if (!terbuka) return
+    if (!terbuka) return;
     const onDown = (e: MouseEvent) => {
-      if (wadahRef.current && !wadahRef.current.contains(e.target as Node)) setTerbuka(null)
-    }
+      if (wadahRef.current && !wadahRef.current.contains(e.target as Node)) setTerbuka(null);
+    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTerbuka(null)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
+      if (e.key === "Escape") setTerbuka(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [terbuka])
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [terbuka]);
 
-  const menu = menuTerlihat(peran)
+  const menu = menuTerlihat(peran);
 
+  const reduced = useReducedMotion();
   return (
-    <nav ref={wadahRef} aria-label="Menu utama" className="hidden items-center gap-1 lg:flex">
-      {menu.map((m) => {
-        const Ikon = m.icon
-        const aktifGrup =
-          (m.anak ?? []).some((a) => lokasi.pathname === a.to || lokasi.pathname.startsWith(`${a.to}/`)) ||
-          (m.to ? lokasi.pathname === m.to || lokasi.pathname.startsWith(`${m.to}/`) : false)
-
-        if (!m.anak || m.anak.length === 0) {
-          return (
-            <NavLink
-              key={m.id}
-              to={m.to ?? '/dashboard'}
-              className={cn(
-                'flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors',
-                aktifGrup ? KELAS_PIL_AKTIF : KELAS_PIL_NONAKTIF,
-              )}
+    <nav
+      ref={wadahRef}
+      aria-label="Menu utama"
+      className="hidden flex-wrap items-center gap-x-1 px-5 lg:flex 2xl:gap-x-3"
+    >
+      {menu.map((m, index) => {
+        const Ikon = m.icon;
+        const aktif =
+          lokasi.pathname === m.to ||
+          m.anak?.some((a) => lokasi.pathname === a.to || lokasi.pathname.startsWith(`${a.to}/`));
+        const buka = terbuka === m.id;
+        const warna = m.iconColor ?? "#254881";
+        const kelas = cn(
+          "group relative flex h-14 items-center gap-1 whitespace-nowrap px-1 text-xs transition-colors xl:gap-2 xl:px-2 xl:text-[13px] 2xl:px-3",
+          aktif || buka
+            ? "font-bold text-[#17294f]"
+            : "font-medium text-slate-600 hover:text-slate-950",
+        );
+        const isi = (
+          <>
+            <span
+              className="grid size-6 place-items-center rounded-lg transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:scale-110 xl:size-7"
+              style={{ color: warna, backgroundColor: warna + (aktif || buka ? "26" : "12") }}
             >
-              <Ikon className="h-4 w-4" style={aktifGrup ? undefined : { color: m.iconColor }} />
-              {t(m.labelKey)}
+              <Ikon size={16} strokeWidth={2.1} />
+            </span>
+            {t(m.labelKey)}
+            {m.anak && (
+              <ChevronDown
+                size={12}
+                className={cn(
+                  "hidden text-slate-400 transition-transform xl:block",
+                  buka && "rotate-180",
+                )}
+              />
+            )}
+            {aktif && (
+              <motion.span
+                layoutId="menu-aktif"
+                transition={{ duration: reduced ? 0 : 0.23 }}
+                className="absolute inset-x-1 bottom-0 h-[3px] rounded-t-full"
+                style={{ backgroundColor: warna }}
+              />
+            )}
+          </>
+        );
+        if (!m.anak)
+          return (
+            <NavLink key={m.id} to={m.to ?? "/dashboard"} className={kelas}>
+              {isi}
             </NavLink>
-          )
-        }
-
-        const buka = terbuka === m.id
+          );
         return (
-          <div key={m.id} className="relative">
+          <div
+            key={m.id}
+            className="relative"
+            onMouseLeave={() => setTerbuka(null)}
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setTerbuka(null);
+            }}
+          >
             <button
               type="button"
-              aria-haspopup="menu"
               aria-expanded={buka}
-              onClick={() => setTerbuka(buka ? null : m.id)}
-              onMouseEnter={() => setTerbuka(m.id)}
-              className={cn(
-                'flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition-colors',
-                aktifGrup || buka ? KELAS_PIL_AKTIF : KELAS_PIL_NONAKTIF,
-              )}
+              className={kelas}
+              onPointerEnter={(e) => {
+                if (e.pointerType === "mouse") setTerbuka(m.id);
+              }}
+              onClick={(e) => setTerbuka(buka && !e.currentTarget.matches(":hover") ? null : m.id)}
             >
-              <Ikon className="h-4 w-4" style={aktifGrup || buka ? undefined : { color: m.iconColor }} />
-              {t(m.labelKey)}
-              <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', buka && 'rotate-180')} />
+              {isi}
             </button>
             {buka && (
-              <div
-                role="menu"
-                className="absolute left-0 top-full z-50 pt-2"
-                onMouseLeave={() => setTerbuka(null)}
+              <motion.div
+                initial={reduced ? false : { opacity: 0, y: -5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16 }}
+                className={cn(
+                  "absolute top-full z-50 w-60 rounded-2xl border border-slate-100 bg-white p-1.5 shadow-xl",
+                  index >= menu.length - 2 ? "right-0" : "left-0",
+                )}
               >
-                <div className="w-64 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                  {(m.anak ?? []).map((a) => (
-                    <NavLink
-                      key={a.to}
-                      to={a.to}
-                      role="menuitem"
-                      className={({ isActive }) =>
-                        cn(
-                          'block rounded-xl px-3 py-2 text-sm font-medium transition-colors',
-                          isActive
-                            ? 'bg-[#1A284F] text-white'
-                            : 'text-slate-700 hover:bg-[#F4F6FC] hover:text-[#1A284F]',
-                        )
-                      }
-                    >
-                      {t(a.labelKey)}
-                    </NavLink>
-                  ))}
-                </div>
-              </div>
+                {m.anak.map((a) => (
+                  <NavLink
+                    key={a.to}
+                    to={a.to}
+                    onClick={() => setTerbuka(null)}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                        isActive ? "bg-[#1A284F] text-white" : "text-slate-700 hover:bg-slate-50",
+                      )
+                    }
+                  >
+                    <span className="size-1.5 rounded-full" style={{ backgroundColor: warna }} />
+                    {t(a.labelKey)}
+                  </NavLink>
+                ))}
+              </motion.div>
             )}
           </div>
-        )
+        );
       })}
     </nav>
-  )
+  );
 }

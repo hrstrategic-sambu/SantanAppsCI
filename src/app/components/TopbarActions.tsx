@@ -42,13 +42,13 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
     : `ID: ${sesi.idKaryawan}`
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-1 sm:gap-3">
       {/* Notifikasi */}
       <button
         type="button"
         title={t('umum.notifikasi')}
         aria-label={t('umum.notifikasi')}
-        className="relative rounded-xl p-2 text-slate-600 transition-colors hover:bg-[#F4F6FC] hover:text-[#1A284F]"
+        className="relative rounded-xl p-2 text-white transition-colors hover:bg-white/10"
       >
         <Bell className="h-5 w-5" />
         {jumlahNotif > 0 && (
@@ -59,7 +59,7 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
       </button>
 
       {/* Pemisah vertikal */}
-      <span className="hidden h-7 w-px bg-slate-200 sm:block" aria-hidden="true" />
+      <span className="hidden h-7 w-px bg-white/25 sm:block" aria-hidden="true" />
 
       {/* Menu pengguna */}
       <div ref={profilRef} className="relative">
@@ -68,20 +68,20 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
           aria-haspopup="menu"
           aria-expanded={profilTerbuka}
           onClick={() => setProfilTerbuka((v) => !v)}
-          className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-[#F4F6FC]"
+          className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition-colors hover:bg-white/10"
         >
           <div className="hidden text-right leading-tight md:block">
-            <p className="max-w-[140px] truncate text-sm font-semibold text-slate-800">
+            <p className="max-w-[140px] truncate text-sm font-semibold text-white">
               {sesi.nama}
             </p>
-            <p className="max-w-[140px] truncate text-[11px] text-slate-500">{subjudul}</p>
+            <p className="max-w-[140px] truncate text-[10px] tracking-wider text-cyan-100">{subjudul}</p>
           </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-[#F4F6FC] text-xs font-bold text-[#1A284F]">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-cyan-100 text-xs font-bold text-[#1A284F]">
             {inisial(sesi.nama)}
           </span>
           <ChevronDown
             className={cn(
-              'h-4 w-4 text-slate-400 transition-transform',
+              'h-4 w-4 text-white/80 transition-transform',
               profilTerbuka && 'rotate-180',
             )}
           />
@@ -143,7 +143,7 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
         aria-label={t('umum.bahasa')}
         title={t('umum.bahasa')}
         className={cn(
-          'relative flex h-[26px] w-[51px] shrink-0 items-center rounded-full bg-[#1A284F] px-1.5 text-[9px] font-bold uppercase text-white transition-colors',
+          'relative flex h-[26px] w-[51px] shrink-0 items-center rounded-full bg-white/15 ring-1 ring-white/30 px-1.5 text-[9px] font-bold uppercase text-white transition-colors',
           lang === 'en' ? 'justify-start' : 'justify-end',
         )}
       >
