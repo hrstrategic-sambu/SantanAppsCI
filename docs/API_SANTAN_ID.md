@@ -71,6 +71,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `GET`·`POST` | `/api/laporan/{idea_code}` | FR-HSL-001, FR-HSL-002 (PR-601) | `api/laporan/[idea_code].ts` |
 | `GET` | `/api/verifikasi` | FR-HSL-003 (PR-602) | `api/verifikasi/index.ts` |
 | `POST` | `/api/verifikasi/{idea_code}` | FR-HSL-003, FR-HSL-004 (PR-602) | `api/verifikasi/[idea_code].ts` |
+| `GET` | `/api/kriteria` | FR-SET-004, FR-AKH-001 (PR-105, PR-504) | `api/kriteria/index.ts` |
+| `POST` | `/api/kriteria/akhir` | FR-SET-004 (BR-406) | `api/kriteria/akhir.ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -106,6 +108,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `sesi.kelola` | KOMITE, ADMINISTRATOR |
 | `sesi.nilai` | PANELIS, KOMITE (+ verifikasi nama & 4 digit terakhir NIK panelis) |
 | `penilaian_akhir.kelola` | KOMITE |
+| `kriteria.baca` | KOMITE, ADMINISTRATOR, CI_ADVOCATE, PANELIS |
+| `kriteria.kelola` | KOMITE, ADMINISTRATOR |
 | `berita_acara.kelola` | KOMITE, ADMINISTRATOR |
 | `laporan.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE, FINANCE, ADMINISTRATOR |
 | `laporan.kelola` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE |
@@ -153,7 +157,13 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `POST /api/penilaian-akhir/{idea_code}` — body `{ sesi_id?, items?: [{ kriteria_kode, nilai_item 0–100 }], nilai_akhir?, catatan? }`. Semua kriteria aktif wajib dinilai bila `items` dikirim; `nilai_akhir` default = Σ item; semua item 0–100. **BR-409**: nilai akhir pertama hanya bila sesi `PENILAIAN_AKHIR` sudah dijadwalkan (bila `sesi_id` kosong dipakai sesi terbaru; `sesi_id` eksplisit harus milik ide & berjenis `PENILAIAN_AKHIR`); proyek wajib `SELESAI` (FR-AKH-001) kecuali nilai akhir sudah ada sebelumnya. Band poin dari `standar_poin` (`band_skor.ambang_tengah`/`ambang_tinggi`, default 70 / 84,9 → `DASAR`/`TENGAH`/`TERTINGGI`, BR-408). Upsert `penilaian_akhir` per ide + ganti `penilaian_akhir_item`. Audit `PENILAIAN_AKHIR/TETAPKAN` (gagal ⇒ PA + item sebelumnya dipulihkan). Izin `penilaian_akhir.kelola` (KOMITE).
 - `GET /api/berita-acara/{sesi_id}` — `sesi` (dengan `ide`) + `panelis` + `nilai` + `rata` + `berita_acara` (bila ada). Izin `charter.baca`.
 - `POST /api/berita-acara/{sesi_id}` — body `{ hasil? }`. Satu berita acara per sesi (duplikat → `E-VAL-001`); `hasil` kosong disusun server: jenis sesi, ide, tanggal, jumlah panelis & hadir, rata-rata skor panelis, plus hasil resmi (presentasi charter terakhir atau `penilaian_akhir`). Nomor `BA/<tahun>/<8 id sesi>`. `path_storage` masih `null` — berkas PDF di bucket `santan-lampiran` belum dibuat server. Audit `BERITA_ACARA/BUAT` (gagal ⇒ dihapus). Izin `berita_acara.kelola`.
-- Catatan: mesin poin tahap `HASIL` (BR-605) masih menunggu integrasi usulan poin dengan `penilaian_akhir`; `master_kriteria_akhir` tetap kosong sampai item/bobot dimuat dari sheet E-SANTAN lewat `/referensi/kriteria` (FR-SET-004).
+- Catatan: mesin poin tahap `HASIL` (BR-605) masih menunggu integrasi usulan poin dengan `penilaian_akhir`; `master_kriteria_akhir` masih kosong — isi lewat layar `/referensi/kriteria` → `POST /api/kriteria/akhir` (RPC atomik `simpan_kriteria_akhir`, migrasi 33) atau muat dari sheet E-SANTAN (FR-SET-004).
+
+### Kriteria charter & akhir (gelombang 31) — `api/kriteria` + RPC `simpan_kriteria_akhir`
+
+- `GET /api/kriteria` — 5 pilar `master_kriteria_charter` (bobot tetap BR-403) + item `master_kriteria_akhir` dikelompokkan `SS` / `QCC_QCP`, plus `jumlah` & `target_jumlah` (SS 9 / QCC-QCP 11). Izin `kriteria.baca`.
+- `POST /api/kriteria/akhir` — body `{ kelompok: 'SS' | 'QCC_QCP', items: [{ kode, tahap, urutan?, nama, bobot, panduan?, aktif? }] }`. Validasi: kode/nama/tahap wajib; tahap QCC_QCP ∈ DEFINE/MEASURE/ANALYZE/IMPROVE/CONTROL; bobot `0 < b ≤ 1`; **Σ bobot = 1,00** (±0,0001, BR-406); kode & urutan tidak ganda; 1–50 item. Penggantian **seluruh** item kelompok dilakukan lewat RPC `simpan_kriteria_akhir(p_kelompok, p_items, p_oleh)` (**migrasi 33**) dalam satu transaksi — trigger `trg_kriteria_akhir_total_bobot` bersifat *deferrable initially deferred* sehingga REST terpisah (delete lalu insert) tidak dapat memenuhinya. Balasan `{ ok, kelompok, jumlah, total_bobot }`. Audit `KRITERIA/AKHIR_UBAH` (nilai sebelum/sesudah seluruh item; gagal ⇒ keadaan lama dipulihkan via RPC atau hapus bila sebelumnya kosong). Izin `kriteria.kelola` (KOMITE/ADMINISTRATOR).
+- Catatan DB: `simpan_kriteria_akhir` = fungsi publik ke-9 (`revoke` dari `public/anon/authenticated`, `grant execute` ke `service_role`). Teruji: 1 item bobot 1,0 → `1`; Σ 0,5 → error `Total BOBOT kriteria akhir harus 1,00 (BR-406)`; tabel kembali 0 baris setelah uji dibersihkan.
 
 ### Laporan hasil & verifikasi saving (gelombang 3b-2) `api/_lib/laporan.ts`
 
