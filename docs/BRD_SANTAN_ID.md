@@ -140,10 +140,12 @@ SANTAN dibangun ulang dengan stack modern (React + Vite + Supabase + Vercel) aga
 | **Karyawan / Pengusul** | Mengisi Form Ideation, melihat status idenya ("Cek status ide saya"), melihat saldo poin & menukar hadiah, mengunduh dokumen publik |
 | **PIC Departemen / CI Advocate** | Menilai ide (gate + skor) untuk departemennya, mengelola tindak lanjut (jalankan/tunda/tutup), membentuk tim, mengisi Project Charter, mengisi Laporan Hasil |
 | **Panelis** | Memberi skor penilaian charter / penilaian akhir melalui sesi bertoken (QR) + verifikasi 4 digit NIK |
-| **Komite CI** (setara "SUPERADMIN — Komite CI, semua dept" pada E-SANTAN) | Menjadwalkan presentasi/penilaian, menetapkan nilai akhir konsensus, memverifikasi saving, mengatur Standar Poin, katalog hadiah, kriteria, dokumen, pengingat, koreksi poin |
+| **Komite CI** (di sistem lama E-SANTAN: "SUPERADMIN — Komite CI, semua dept") | Menjadwalkan presentasi/penilaian, menetapkan nilai akhir konsensus, memverifikasi saving, mengatur Standar Poin, katalog hadiah, kriteria, dokumen, pengingat, koreksi poin |
 | **Finance** (dapat digabung dengan Komite) | Memverifikasi komponen saving (nilai terverifikasi, HARD/SOFT) |
 | **Administrator / HR ICF** | Upload master karyawan, konfigurasi unit/departemen, parameter sistem, ekspor/kirim ke POJS |
 | **Atasan berjenjang** (GM/Director/BOD) | Melihat dashboard & capaian CI pada cakupan unit/divisi/departemennya |
+
+Cakupan lihat data proyek CI di SANTAN ditetapkan terpisah di §5.4.
 
 ### 5.2 Pemetaan peran ke data master PA `[FASE-DEMO]`
 Master karyawan yang diunggah (format PA) memuat `Role` dan `Groupings`. Kewenangan berjenjang SANTAN mengikuti aturan PA (`AGENTS.md` Bagian I.4): **Role + Groupings**, bukan teks jabatan:
@@ -157,6 +159,22 @@ Master karyawan yang diunggah (format PA) memuat `Role` dan `Groupings`. Kewenan
 | **Verifikator POJS** — *Komite, PIC CI Unit Usaha* (flag `isProjectVerifier`, cakupan `projectVerifierUnits`) | Orang yang sama dengan **Komite CI / PIC CI Unit Usaha** di SANTAN; menjadi verifikator data rekap yang dikirim SANTAN |
 | **Approver 1 / Approver 2** POJS (`Reg No AP1` / `Reg No AP2`) | Tetap di PA; SANTAN tidak mengelola persetujuan POJS |
 | **HR ICF / Administrator** PA | Pengelola data master; pemberi izin integrasi |
+
+### 5.4 Cakupan lihat data proyek CI per role aplikasi
+
+| Role aplikasi | Cakupan lihat |
+|---|---|
+| `KARYAWAN` | Hanya data proyek CI miliknya sendiri. |
+| `PIC_DEPARTEMEN` | Seluruh data proyek CI dari karyawan dalam departemennya sendiri, di dalam unit usahanya. |
+| `CI_ADVOCATE` | Seluruh data proyek CI dari karyawan dalam divisinya sendiri, di dalam unit usahanya. |
+| `PANELIS` | Seluruh data proyek CI dari karyawan dalam unit usahanya sendiri. |
+| `KOMITE` | Seluruh data proyek CI dari karyawan dalam unit usahanya sendiri. |
+| `FINANCE` | Seluruh data proyek CI dari karyawan dalam unit usahanya sendiri. |
+| `ADMINISTRATOR` | Seluruh data proyek CI di semua unit usaha. |
+
+Cakupan ini berlaku untuk ide, penilaian, status ide/proyek, dan data proyek CI terkait. Server memverifikasi identitas dan penempatan organisasi pengguna; kesamaan nama departemen atau divisi di unit usaha lain tidak memberi akses.
+
+Hak lihat tidak memberikan hak menilai, menyetujui, memverifikasi, atau mengubah data. Kewenangan atasan berjenjang tetap mengikuti §5.2, sedangkan izin melakukan tindakan tetap mengikuti BR-103 dan BR-105.
 
 ---
 
@@ -206,7 +224,7 @@ Rekap 16 kolom ─────────────────────�
 | **BR-101** | Akses SANTAN memakai **identitas karyawan terverifikasi** (NIK/ID Karyawan) dan peran, **bukan kode akses teks** seperti E-SANTAN. `[FASE-DEMO]` boleh memakai sesi internal aplikasi; `[FASE-GO-LIVE]` memakai sesi/OTP yang terverifikasi server. |
 | **BR-102** | Kewenangan berjenjang mengikuti **Role + Groupings** dari master karyawan PA (Director per Group → GM per Unit → Divisi → Departemen → Bagian; di bawah Bagian hanya diri sendiri + rantai approval). Tidak boleh ditentukan dari teks nama jabatan. |
 | **BR-103** | Penilaian ide hanya boleh dilakukan oleh pengguna yang berwenang atas **departemen ide** tersebut (setara "kode akses per dept" pada E-SANTAN); pengguna dengan cakupan semua departemen (Komite CI) boleh menilai semua departemen. |
-| **BR-104** | Karyawan tanpa fungsi approver hanya dapat melihat datanya sendiri. |
+| **BR-104** | Hak lihat data proyek CI mengikuti matriks role aplikasi di §5.4. Untuk role `KARYAWAN`, akses lihat terbatas pada data miliknya sendiri. |
 | **BR-105** | Aksi Komite (nilai akhir, verifikasi saving, standar poin, katalog hadiah, koreksi poin, jadwal) hanya untuk peran **Komite CI**; aksi Finance hanya untuk verifikasi saving. |
 | **BR-106** | Setiap akses/aksi wajib dicek di server (bukan hanya menyembunyikan menu di klien). |
 
@@ -708,7 +726,6 @@ Kolom (urutan baku PA + kolom unit):
 |---|---|---|
 | 1.0 | 31 Des 2026 | Baseline rebuild — seluruh isi dokumen (`BO`, `BR`, `F`, `NFR`, `UAT`, Lampiran A–E). |
 | 1.1 | 31 Des 2026 | **Bagian 11 dikunci**: 9 asumsi v1.0 menjadi keputusan `D-01`…`D-09`. Penanda `[ASUMSI]` pada BR-203, BR-702, BR-710, Lampiran B.3, dan Bagian 0 diperbarui merujuk `D-xx`. Tidak ada perubahan pada `BO-xx`, `BR-xxx`, `F-xx`, `NFR-xx`, `UAT-xx`. |
-
 
 
 
