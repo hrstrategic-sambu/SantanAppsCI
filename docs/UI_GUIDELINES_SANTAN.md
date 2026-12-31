@@ -68,7 +68,15 @@ Format sama dengan PA:
 - Audit Trail: `pages/AuditTrailPage.tsx` + `pages/audit/AuditFilterBar.tsx`; data dummy deterministik `data/demoAudit.ts` (68 baris); ekspor CSV via `xlsx` di `utils/eksporCsv.ts` (hanya Komite/Administrator), notifikasi `sonner` (`<Toaster richColors />` di `src/App.tsx`).
 - Warna seri grafik memakai `--chart-santan-1…8` (8 aspek QCDSMPEI), bukan `chart-1..5` bawaan.
 
-## 7. Verifikasi cepat
+## 7. Pola halaman data (contoh: Master Karyawan)
+
+- `src/app/pages/MasterKaryawanPage.tsx` — filter (`pages/master/KaryawanFilterBar.tsx`: cari, unit usaha, divisi, departemen, status aktif) + panel unggah (`pages/master/UnggahPanel.tsx` + `pages/master/UnggahHasil.tsx`: pilih `.xlsx/.xls/.csv` → base64 → `POST /api/master/karyawan/unggah` → ringkasan + daftar gagal + tautan unduh CSV) + tabel (`pages/master/KaryawanTable.tsx` memakai `DualScrollTableContainer freezeHeader`) + `TablePaginationBar`.
+- Klien API: `src/app/api/klien.ts` (`panggilApi` → `ok` / `offline` / `galat`, `kueriString`, `berkasKeBase64`) dan `src/app/api/master.ts` (fungsi per modul). Pola ini dipakai ulang untuk modul berikutnya.
+- Bila `/api` tidak tersedia (pratinjau statis), tampilkan **banner amber** "Server /api belum aktif" — bukan error merah.
+- Tombol unggah hanya dirender untuk peran `ADMINISTRATOR`; otorisasi sebenarnya tetap di server (`E-RBAC-001`).
+- Nilai `*` pada kolom PERAN CI menandai override manual Administrator (D-02).
+
+## 8. Verifikasi cepat
 
 1. Grep pola warna terlarang `(purple|violet|fuchsia|pink|indigo|rose)-[0-9]|#5B3E86|#9E3B52|#5558B8|#6E56A8` pada `src/**` → **0 hasil** (kata “ungu/pink” hanya boleh muncul di komentar/dokumen, bukan kelas/hex).
 2. `pnpm install && pnpm build` (atau `npx tsc --noEmit`) di terminal ber-Node 22 + pnpm 10.34.3, atau preview Figma Make (plugin memasang dependensi otomatis saat `package.json` berubah).

@@ -4,11 +4,12 @@ import LoginPage from '@/app/pages/LoginPage'
 import DashboardPage from '@/app/pages/DashboardPage'
 import AuditTrailPage from '@/app/pages/AuditTrailPage'
 import CekStatusPage from '@/app/pages/CekStatusPage'
+import MasterKaryawanPage from '@/app/pages/MasterKaryawanPage'
 import PlaceholderPage from '@/app/pages/PlaceholderPage'
 import { semuaRuteMenu } from '@/app/navigation/menuConfig'
 
 /** Rute yang sudah punya halaman khusus; sisanya memakai PlaceholderPage. */
-const RUTE_KHUSUS = new Set(['/dashboard', '/audit-trail'])
+const RUTE_KHUSUS = new Set(['/dashboard', '/audit-trail', '/master/karyawan'])
 
 export default function AppRoutes() {
   const rutePlaceholder = semuaRuteMenu().filter((r) => !RUTE_KHUSUS.has(r.to))
@@ -25,6 +26,7 @@ export default function AppRoutes() {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/audit-trail" element={<AuditTrailPage />} />
+          <Route path="/master/karyawan" element={<MasterKaryawanPage />} />
           {rutePlaceholder.map((r) => (
             <Route key={r.to} path={r.to} element={<PlaceholderPage judulKey={r.labelKey} />} />
           ))}
