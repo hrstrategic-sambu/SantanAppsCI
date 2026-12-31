@@ -22,7 +22,7 @@ export default function ModuleTabBar({ tabs }: { tabs: MenuAnak[] }) {
               'rounded-full border px-4 py-1.5 text-xs font-semibold transition-all',
               isActive
                 ? 'border-[#1A284F] bg-[#1A284F] text-white shadow-sm'
-                : 'border-[#C6D8E0] bg-white/85 text-[#1A284F] hover:border-[#9FB8C4] hover:bg-white',
+                : 'border-slate-300 bg-slate-100/90 text-slate-700 hover:border-slate-400 hover:bg-slate-200/70',
             )
           }
         >

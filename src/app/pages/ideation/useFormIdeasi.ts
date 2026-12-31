@@ -35,15 +35,16 @@ export function targetTerisi(form: FormIdeasi): TargetIde[] {
     .filter((t) => t.target.length > 0)
 }
 
-/** Validasi per langkah Form Ideation (3 langkah: Masalah, Usulan, Target). */
+/** Validasi per langkah Form Ideation (FR-IDE-001). */
 export function validasiLangkah(langkah: number, form: FormIdeasi): string | null {
-  if (langkah === 1) {
+  if (langkah === 1) return form.nik.trim().length >= 4 ? null : 'ID Karyawan minimal 4 karakter.'
+  if (langkah === 2) {
     if (!form.judul.trim()) return 'Judul ide wajib diisi.'
     if (!form.deskripsi_kondisi.trim()) return 'Deskripsi kondisi wajib diisi.'
     if (!form.dampak_masalah.trim()) return 'Dampak masalah wajib diisi.'
     return null
   }
-  if (langkah === 2) {
+  if (langkah === 3) {
     if (!form.penyebab_akar_masalah.trim()) return 'Penyebab akar masalah wajib diisi.'
     if (!form.usulan_perbaikan.trim()) return 'Usulan perbaikan wajib diisi.'
     const biaya = form.perkiraan_biaya.trim()
@@ -80,7 +81,7 @@ export function useFormIdeasi() {
       setGalat(g)
       return
     }
-    setLangkah((l) => Math.min(3, l + 1))
+    setLangkah((l) => Math.min(4, l + 1))
   }, [langkah, form])
 
   const kembali = useCallback(() => {
@@ -89,7 +90,7 @@ export function useFormIdeasi() {
   }, [])
 
   const kirim = useCallback(async () => {
-    for (let l = 1; l <= 3; l += 1) {
+    for (let l = 1; l <= 4; l += 1) {
       const g = validasiLangkah(l, form)
       if (g) {
         setLangkah(l)

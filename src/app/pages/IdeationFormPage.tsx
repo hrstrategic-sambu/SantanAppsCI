@@ -5,11 +5,12 @@ import LangkahIsi from '@/app/pages/ideation/LangkahIsi'
 import IdeasiSukses from '@/app/pages/ideation/IdeasiSukses'
 import { useFormIdeasi } from '@/app/pages/ideation/useFormIdeasi'
 
-const LANGKAH = ['Masalah', 'Usulan', 'Target']
+const LANGKAH = ['Identitas', 'Masalah', 'Usulan', 'Target']
 
 /**
- * Form Ideation 3 langkah (FR-001, FR-IDE-001, PR-301):
- * 1 masalah → 2 usulan → 3 target QCDSMPEI → `POST /api/ide` → IDEA CODE.
+ * Form Ideation 4 langkah (FR-001, FR-IDE-001, PR-301):
+ * 1 identitas → 2 masalah → 3 usulan → 4 target QCDSMPEI → `POST /api/ide` → IDEA CODE.
+ * Draft per langkah (FR-IDE-003 / `ide_draft`) belum diaktifkan.
  */
 export default function IdeationFormPage() {
   const { t } = useLang()
@@ -20,14 +21,14 @@ export default function IdeationFormPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-3xl space-y-4">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-[#1A284F]">
           <Lightbulb className="h-5 w-5" />
           {t('nav.ideation.form')}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Tiga langkah singkat: masalah, usulan, lalu target QCDSMPEI. Kolom bertanda{' '}
+          Empat langkah singkat: identitas, masalah, usulan, lalu target QCDSMPEI. Kolom bertanda{' '}
           <span className="text-[#B84A4A]">*</span> wajib diisi.
         </p>
       </div>
@@ -49,7 +50,7 @@ export default function IdeationFormPage() {
                 {nomor}
               </span>
               <span className={cn('text-xs font-semibold', aktif ? 'text-[#1A284F]' : 'text-slate-500')}>{nama}</span>
-              {nomor < 3 && <span className="mx-1 h-px w-6 bg-slate-200" aria-hidden="true" />}
+              {nomor < 4 && <span className="mx-1 h-px w-6 bg-slate-200" aria-hidden="true" />}
             </li>
           )
         })}
@@ -83,7 +84,7 @@ export default function IdeationFormPage() {
             ← Kembali
           </button>
 
-          {f.langkah < 3 ? (
+          {f.langkah < 4 ? (
             <button
               type="button"
               onClick={f.lanjut}

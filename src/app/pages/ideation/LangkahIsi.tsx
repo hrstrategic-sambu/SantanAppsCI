@@ -1,3 +1,4 @@
+import { UserCheck } from 'lucide-react'
 import type { FormIdeasi } from '@/app/pages/ideation/useFormIdeasi'
 import LangkahTarget from '@/app/pages/ideation/LangkahTarget'
 
@@ -6,7 +7,7 @@ const kelasInput =
   'w-full rounded-xl border border-slate-200 bg-[#f3f3f5] px-4 py-2.5 text-sm text-slate-800 outline-none transition-colors focus:border-[#1A284F] focus:bg-white'
 const kelasArea = `${kelasInput} min-h-[88px] resize-y`
 
-/** Isi Form Ideation per langkah: 1 masalah · 2 usulan · 3 target QCDSMPEI. */
+/** Isi Form Ideation per langkah: 1 identitas · 2 masalah · 3 usulan · 4 target QCDSMPEI. */
 export default function LangkahIsi({
   langkah,
   form,
@@ -19,6 +20,28 @@ export default function LangkahIsi({
   ubahTarget: (aspek: string, target: string) => void
 }) {
   if (langkah === 1) {
+    return (
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="nik" className={kelasLabel}>
+            ID Karyawan (NIK)
+          </label>
+          <input id="nik" value={form.nik} readOnly className={`${kelasInput} cursor-not-allowed font-mono`} />
+          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500">
+            <UserCheck className="h-3.5 w-3.5 text-[#248277]" />
+            NIK mengikuti pengguna yang masuk; nama, unit, divisi, dan departemen diisi otomatis dari master karyawan
+            (BR-206).
+          </p>
+        </div>
+        <p className="rounded-xl border border-slate-200 bg-[#F4F6FC] px-3.5 py-2.5 text-[11px] text-slate-600">
+          Bila data master Anda belum sesuai, hubungi Administrator untuk memperbarui Master Karyawan — sistem selalu
+          memakai nilai master (FR-MK-005).
+        </p>
+      </div>
+    )
+  }
+
+  if (langkah === 2) {
     return (
       <div className="space-y-4">
         <div>
@@ -77,7 +100,7 @@ export default function LangkahIsi({
     )
   }
 
-  if (langkah === 2) {
+  if (langkah === 3) {
     return (
       <div className="space-y-4">
         <div>
