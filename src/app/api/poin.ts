@@ -160,6 +160,14 @@ export function ambilStandar() {
   return panggilApi<{ baris: BarisStandar[]; kuota_ide_per_orang_per_tahun: unknown }>('/api/poin/standar')
 }
 
+/** PATCH /api/pengaturan/poin.kuota_ide_per_orang_per_tahun — kuota ide berpoin (BR-606; 0 = tanpa batas). */
+export function ubahKuotaIde(nilai: number) {
+  return panggilApi<{ ok: true; kunci: string; nilai: unknown }>(
+    `/api/pengaturan/${encodeURIComponent('poin.kuota_ide_per_orang_per_tahun')}`,
+    { method: 'PATCH', body: JSON.stringify({ nilai }) },
+  )
+}
+
 /** PATCH /api/poin/standar/{kunci} — ubah parameter (tidak retroaktif, BR-608). */
 export function ubahStandar(kunci: string, nilai: unknown) {
   return panggilApi<{ ok: true; kunci: string; nilai: unknown }>(

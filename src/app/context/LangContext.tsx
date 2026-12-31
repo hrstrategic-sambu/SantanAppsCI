@@ -32,6 +32,7 @@ const KAMUS: Record<string, EntriKamus> = {
   'nav.poin.katalog': { id: 'Katalog Hadiah', en: 'Reward Catalog' },
   'nav.poin.penukaran': { id: 'Penukaran Hadiah', en: 'Reward Redemption' },
   'nav.poin.koreksi': { id: 'Koreksi Poin', en: 'Point Correction' },
+  'nav.poin.standar': { id: 'Standar Poin', en: 'Point Standards' },
   'nav.rekap.rekap': { id: 'Rekap Capaian CI', en: 'CI Achievement Recap' },
   'nav.rekap.ekspor': { id: 'Ekspor 16 Kolom POJS', en: 'POJS 16-Column Export' },
   'nav.rekap.kirim': { id: 'Kirim ke POJS', en: 'Send to POJS' },

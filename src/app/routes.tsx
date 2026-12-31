@@ -14,6 +14,7 @@ import PoinBukuPage from '@/app/pages/PoinBukuPage'
 import PoinKatalogPage from '@/app/pages/PoinKatalogPage'
 import PoinPenukaranPage from '@/app/pages/PoinPenukaranPage'
 import PoinKoreksiPage from '@/app/pages/PoinKoreksiPage'
+import PoinStandarPage from '@/app/pages/PoinStandarPage'
 import RekapCapaianPage from '@/app/pages/RekapCapaianPage'
 import RekapEksporPage from '@/app/pages/RekapEksporPage'
 import PlaceholderPage from '@/app/pages/PlaceholderPage'
@@ -33,6 +34,7 @@ const RUTE_KHUSUS = new Set([
   '/poin/katalog',
   '/poin/penukaran',
   '/poin/koreksi',
+  '/poin/standar',
   '/rekap/capaian',
   '/rekap/ekspor',
 ])
@@ -62,6 +64,7 @@ export default function AppRoutes() {
           <Route path="/poin/katalog" element={<PoinKatalogPage />} />
           <Route path="/poin/penukaran" element={<PoinPenukaranPage />} />
           <Route path="/poin/koreksi" element={<PoinKoreksiPage />} />
+          <Route path="/poin/standar" element={<PoinStandarPage />} />
           <Route path="/rekap/capaian" element={<RekapCapaianPage />} />
           <Route path="/rekap/ekspor" element={<RekapEksporPage />} />
           {rutePlaceholder.map((r) => (

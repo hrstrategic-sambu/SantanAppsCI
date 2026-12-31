@@ -104,6 +104,7 @@ export const MENU_UTAMA: MenuUtama[] = [
       { labelKey: 'nav.poin.katalog', to: '/poin/katalog' },
       { labelKey: 'nav.poin.penukaran', to: '/poin/penukaran' },
       { labelKey: 'nav.poin.koreksi', to: '/poin/koreksi', peran: ['KOMITE'] },
+      { labelKey: 'nav.poin.standar', to: '/poin/standar', peran: ['KOMITE', 'ADMINISTRATOR'] },
     ],
   },
   {
