@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Activity, Award, FileSpreadsheet, Info, Lightbulb, Target, Users } from 'lucide-react'
+import { Activity, Award, FileSpreadsheet, Lightbulb, Target, Users } from 'lucide-react'
 import { useLang } from '@/app/context/LangContext'
 import { ambilDashboard, type DataDashboard } from '@/app/api/dashboard'
 import AnalyticsStatCard, { type AnalyticsCardTone } from '@/app/components/ui/AnalyticsStatCard'
@@ -13,7 +13,6 @@ import { cariUnitUsaha, UNIT_USAHA } from '@/app/data/unitUsaha'
 import {
   AGING_ANTREAN,
   IDE_PER_BULAN,
-  LABEL_DUMMY,
   PERINGKAT_UNIT,
   RINGKASAN,
   SAVING_UNIT,
@@ -55,7 +54,6 @@ export default function DashboardPage() {
   const [tahun, setTahun] = useState(TAHUN_INI)
   const [data, setData] = useState<DataDashboard | null>(null)
   const [memuat, setMemuat] = useState(true)
-  const [offline, setOffline] = useState(false)
   const [galat, setGalat] = useState('')
 
   const muat = useCallback(async () => {
@@ -63,13 +61,10 @@ export default function DashboardPage() {
     setGalat('')
     const res = await ambilDashboard(tahun)
     if (res.ok) {
-      setOffline(false)
       setData(res.data)
     } else if (res.offline) {
-      setOffline(true)
       setData(null)
     } else {
-      setOffline(false)
       setData(null)
       setGalat(`${res.kode}: ${res.pesan}`)
     }
@@ -175,12 +170,13 @@ export default function DashboardPage() {
             dummy bila offline).
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <select
             aria-label="Tahun siklus"
             value={tahun}
             onChange={(e) => setTahun(Number(e.target.value))}
             className={KELAS_INPUT}
+            disabled={memuat}
           >
             {[TAHUN_INI - 1, TAHUN_INI, TAHUN_INI + 1].map((th) => (
               <option key={th} value={th}>
@@ -188,26 +184,9 @@ export default function DashboardPage() {
               </option>
             ))}
           </select>
-          {data ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BBE0CE] bg-[#E6F4EE] px-3 py-1 text-[11px] font-semibold text-[#1E5C3A]">
-              <Info className="h-3.5 w-3.5" />
-              DATA /api · tahun {tahun}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5DFC3] bg-[#FDF3E6] px-3 py-1 text-[11px] font-semibold text-[#8A5A17]">
-              <Info className="h-3.5 w-3.5" />
-              {memuat ? 'Memuat…' : LABEL_DUMMY}
-            </span>
-          )}
         </div>
       </div>
 
-      {offline && (
-        <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-amber-800">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>Server /api belum aktif — dashboard menampilkan data dummy.</span>
-        </div>
-      )}
       {galat && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-amber-800">{galat}</div>
       )}
@@ -265,11 +244,6 @@ export default function DashboardPage() {
           ))}
         </ul>
       )}
-
-      <p className="rounded-2xl border border-slate-200 bg-[#F4F6FC] p-4 text-[11px] text-slate-600">
-        Warna grafik memakai token <code>--chart-santan-1…8</code> (8 aspek QCDSMPEI, tanpa ungu &amp; pink) —
-        lihat <code>src/styles/theme.css</code> dan <code>docs/UI_GUIDELINES_SANTAN.md</code>.
-      </p>
     </div>
   )
 }
