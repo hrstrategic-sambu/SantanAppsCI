@@ -75,6 +75,7 @@ Format sama dengan PA:
 - Bila `/api` tidak tersedia (pratinjau statis), tampilkan **banner amber** "Server /api belum aktif" — bukan error merah.
 - Tombol unggah hanya dirender untuk peran `ADMINISTRATOR`; otorisasi sebenarnya tetap di server (`E-RBAC-001`).
 - Nilai `*` pada kolom PERAN CI menandai override manual Administrator (D-02).
+- Form Ideation (`pages/IdeationFormPage.tsx` + `pages/ideation/{useFormIdeasi,LangkahIsi,LangkahTarget,IdeasiSukses}.tsx`) — wizard 4 langkah dengan indikator langkah, validasi per langkah, `POST /api/ide` → panel sukses IDEA CODE. "Ide Saya" (`pages/IdeSayaPage.tsx` + `pages/ideation/IdeSayaTable.tsx`) memakai `GET /api/ide`. Warna 8 aspek QCDSMPEI dipusatkan di `src/app/data/aspek.ts`.
 
 ## 8. Verifikasi cepat
 
