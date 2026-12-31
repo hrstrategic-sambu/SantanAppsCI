@@ -4,6 +4,10 @@ import { cn } from '@/app/utils/cn'
 import { useLang } from '@/app/context/LangContext'
 import type { SesiDemo } from '@/app/auth/session'
 import ModalGantiPassword from '@/app/components/ModalGantiPassword'
+import { ambilNotifikasi } from '@/app/api/dashboard'
+
+/** Data dummy badge saat /api tidak tersedia (preview statis). */
+const NOTIF_DEMO = 2
 
 function inisial(nama: string): string {
   const bagian = nama.trim().split(/\s+/).filter(Boolean)
@@ -17,7 +21,19 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
   const [profilTerbuka, setProfilTerbuka] = useState(false)
   const [modalGantiPw, setModalGantiPw] = useState(false)
   const profilRef = useRef<HTMLDivElement>(null)
-  const jumlahNotif = 2
+  const [jumlahNotif, setJumlahNotif] = useState(0)
+
+  useEffect(() => {
+    let batal = false
+    void ambilNotifikasi().then((hasil) => {
+      if (batal) return
+      if (hasil.ok) setJumlahNotif(hasil.data.belum_dibaca)
+      else if (hasil.offline) setJumlahNotif(NOTIF_DEMO)
+    })
+    return () => {
+      batal = true
+    }
+  }, [])
 
   useEffect(() => {
     if (!profilTerbuka) return
@@ -53,7 +69,7 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
         <Bell className="h-5 w-5" />
         {jumlahNotif > 0 && (
           <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">
-            {jumlahNotif}
+            {jumlahNotif > 9 ? '9+' : jumlahNotif}
           </span>
         )}
       </button>

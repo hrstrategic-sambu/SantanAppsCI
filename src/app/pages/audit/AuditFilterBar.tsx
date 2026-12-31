@@ -19,6 +19,9 @@ export default function AuditFilterBar({
   bolehEkspor,
   jumlahTersaring,
   jumlahTotal,
+  demo,
+  opsiModul = MODUL_AUDIT,
+  opsiAksi = AKSI_AUDIT,
 }: {
   nilai: NilaiFilterAudit
   onUbah: (patch: Partial<NilaiFilterAudit>) => void
@@ -27,6 +30,10 @@ export default function AuditFilterBar({
   bolehEkspor: boolean
   jumlahTersaring: number
   jumlahTotal: number
+  /** true = /api tidak tersedia, tabel memakai data dummy. */
+  demo: boolean
+  opsiModul?: readonly string[]
+  opsiAksi?: readonly string[]
 }) {
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
@@ -49,7 +56,7 @@ export default function AuditFilterBar({
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#1A284F]"
         >
           <option value="">Semua modul</option>
-          {MODUL_AUDIT.map((m) => (
+          {opsiModul.map((m) => (
             <option key={m} value={m}>
               {m}
             </option>
@@ -63,7 +70,7 @@ export default function AuditFilterBar({
           className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#1A284F]"
         >
           <option value="">Semua aksi</option>
-          {AKSI_AUDIT.map((a) => (
+          {opsiAksi.map((a) => (
             <option key={a} value={a}>
               {a}
             </option>
@@ -88,8 +95,8 @@ export default function AuditFilterBar({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          <strong className="tabular-nums text-[#1A284F]">{jumlahTersaring}</strong> dari {jumlahTotal} baris ·
-          DATA DUMMY (menunggu <code>GET /api/audit</code>)
+          <strong className="tabular-nums text-[#1A284F]">{jumlahTersaring}</strong> dari {jumlahTotal} baris ·{' '}
+          {demo ? 'DATA DUMMY (server /api belum aktif)' : 'sumber: audit_trail'}
         </p>
         <div className="flex items-center gap-2">
           <button

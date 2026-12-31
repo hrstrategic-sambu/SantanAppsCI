@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { Menu, X } from 'lucide-react'
 import logoSG from '@/imports/Logo_Sambu_Group_transparent.png'
 import HeaderMenu from '@/app/components/HeaderMenu'
 import ModuleTabBar from '@/app/components/ModuleTabBar'
 import TopbarActions from '@/app/components/TopbarActions'
-import { bacaSesi, hapusSesi } from '@/app/auth/session'
-import { logoutServer } from '@/app/auth/api'
+import { bacaSesi, hapusSesi, simpanSesi } from '@/app/auth/session'
+import { logoutServer, sesiServer } from '@/app/auth/api'
 import { menuTerlihat, tabUntukPath } from '@/app/navigation/menuConfig'
 import { useLang } from '@/app/context/LangContext'
 import { cn } from '@/app/utils/cn'
@@ -21,6 +21,28 @@ export default function AppFrame() {
   const navigate = useNavigate()
   const { t } = useLang()
   const [menuPonsel, setMenuPonsel] = useState(false)
+  const [, setVersiSesi] = useState(0)
+
+  // Sesi lokal hanya cache tampilan; sumber kebenaran = cookie HttpOnly di server (FR-AUTH-002).
+  // Offline (preview tanpa /api) → tetap mode demo lokal.
+  useEffect(() => {
+    if (!bacaSesi()) return
+    let batal = false
+    void sesiServer().then((hasil) => {
+      if (batal) return
+      if (hasil.ok) {
+        const p = hasil.data.pengguna
+        simpanSesi({ idKaryawan: p.id_karyawan, nama: p.nama, unit: p.unit_usaha, peran: p.peran })
+        setVersiSesi((v) => v + 1)
+      } else if (!hasil.offline && hasil.kode.startsWith('E-AUTH')) {
+        hapusSesi()
+        navigate('/login', { replace: true })
+      }
+    })
+    return () => {
+      batal = true
+    }
+  }, [navigate])
 
   const sesi = bacaSesi()
   if (!sesi) {

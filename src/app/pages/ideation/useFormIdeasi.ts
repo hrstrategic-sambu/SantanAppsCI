@@ -1,5 +1,12 @@
 import { useCallback, useState } from 'react'
-import { buatIde, type HasilBuatIde, type TargetIde } from '@/app/api/ide'
+import {
+  buatIde,
+  mintaUrlUnggah,
+  unggahKeStorage,
+  type DokumentasiIde,
+  type HasilBuatIde,
+  type TargetIde,
+} from '@/app/api/ide'
 import { bacaSesi } from '@/app/auth/session'
 import type { LampiranItem } from '@/app/pages/ideation/LampiranUpload'
 
@@ -114,6 +121,33 @@ export function useFormIdeasi() {
     setMemproses(true)
     setOffline(false)
     setGalat('')
+
+    // Lampiran diunggah langsung ke Storage (signed URL), lalu metadatanya dikirim bersama ide.
+    const dokumentasi: DokumentasiIde[] = []
+    for (const item of form.lampiran) {
+      const izin = await mintaUrlUnggah(item.file)
+      if (!izin.ok) {
+        setOffline(izin.offline === true)
+        setGalat(
+          izin.offline
+            ? 'Server /api belum aktif — ide belum dapat dikirim.'
+            : `Lampiran "${item.file.name}" ditolak: ${izin.pesan}`,
+        )
+        setMemproses(false)
+        return
+      }
+      if (!(await unggahKeStorage(izin.data.signed_url, item.file))) {
+        setGalat(`Lampiran "${item.file.name}" gagal diunggah. Periksa koneksi lalu coba lagi.`)
+        setMemproses(false)
+        return
+      }
+      dokumentasi.push({
+        path_storage: izin.data.path_storage,
+        nama_berkas: item.file.name,
+        ukuran_byte: item.file.size,
+        tipe_mime: item.file.type,
+      })
+    }
     const rawBiaya = angkaBersih(form.perkiraan_biaya)
     const biaya = rawBiaya ? Number(rawBiaya) : null
     const res = await buatIde({
@@ -125,6 +159,7 @@ export function useFormIdeasi() {
       usulan_perbaikan: form.usulan_perbaikan.trim(),
       perkiraan_biaya: biaya,
       target: targetTerisi(form),
+      dokumentasi,
     })
     if (res.ok) {
       setHasil(res.data)

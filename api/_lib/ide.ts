@@ -13,6 +13,17 @@ export const ASPEK_SAH = [
 
 export const MIME_SAH = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf']
 export const MAKS_BYTE = 5 * 1024 * 1024
+export const BUCKET_LAMPIRAN = 'santan-lampiran'
+
+/** Folder lampiran milik pengusul; path di luar folder ini ditolak saat ide dikirim. */
+export function prefiksLampiranIde(nik: string): string {
+  return `ide/${nik.replace(/[^A-Za-z0-9_-]/g, '_')}/`
+}
+
+/** Teks rich-text (HTML) dianggap kosong bila tanpa isi selain tag/spasi. */
+export function htmlKosong(html: string): boolean {
+  return html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim() === ''
+}
 
 export interface TargetInput {
   aspek: string

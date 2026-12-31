@@ -1,6 +1,7 @@
 import { FileText } from 'lucide-react'
 import { labelAspek } from '@/app/data/aspek'
 import type { IdeRincian } from '@/app/api/penilaian'
+import RichTextView from '@/app/components/ui/RichTextView'
 
 /** Ringkasan ide yang dinilai (dokumentasi dari FR-IDE-001) + target QCDSMPEI. */
 export default function RincianIde({
@@ -27,21 +28,37 @@ export default function RincianIde({
       </div>
 
       <dl className="mt-3 grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
+        {ide.scope_area && (
+          <div className="rounded-xl bg-white p-2.5 sm:col-span-2">
+            <dt className="font-semibold text-slate-500">Scope / area terdampak</dt>
+            <dd className="mt-0.5 text-slate-700">
+              <RichTextView html={ide.scope_area} />
+            </dd>
+          </div>
+        )}
         <div className="rounded-xl bg-white p-2.5">
           <dt className="font-semibold text-slate-500">Kondisi saat ini</dt>
-          <dd className="mt-0.5 text-slate-700">{ide.deskripsi_kondisi}</dd>
+          <dd className="mt-0.5 text-slate-700">
+            <RichTextView html={ide.deskripsi_kondisi} />
+          </dd>
         </div>
         <div className="rounded-xl bg-white p-2.5">
           <dt className="font-semibold text-slate-500">Dampak masalah</dt>
-          <dd className="mt-0.5 text-slate-700">{ide.dampak_masalah}</dd>
+          <dd className="mt-0.5 text-slate-700">
+            <RichTextView html={ide.dampak_masalah} />
+          </dd>
         </div>
         <div className="rounded-xl bg-white p-2.5">
           <dt className="font-semibold text-slate-500">Penyebab akar masalah</dt>
-          <dd className="mt-0.5 text-slate-700">{ide.penyebab_akar_masalah}</dd>
+          <dd className="mt-0.5 text-slate-700">
+            <RichTextView html={ide.penyebab_akar_masalah} />
+          </dd>
         </div>
         <div className="rounded-xl bg-white p-2.5">
           <dt className="font-semibold text-slate-500">Usulan perbaikan</dt>
-          <dd className="mt-0.5 text-slate-700">{ide.usulan_perbaikan}</dd>
+          <dd className="mt-0.5 text-slate-700">
+            <RichTextView html={ide.usulan_perbaikan} />
+          </dd>
         </div>
       </dl>
 

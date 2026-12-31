@@ -3,6 +3,7 @@ import status from './_handlers/ide/status'
 import antreanNilai from './_handlers/ide/antrean-nilai'
 import rincian from './_handlers/ide/rincian'
 import nilai from './_handlers/ide/nilai'
+import lampiranUnggah from './_handlers/ide/lampiran-unggah'
 import { buatRouter } from './_lib/router'
 
 /**
@@ -13,6 +14,7 @@ import { buatRouter } from './_lib/router'
  *   GET              /api/ide?action=antrean-nilai
  *   GET              /api/ide?action=rincian&idea_code=…
  *   POST             /api/ide?action=nilai&idea_code=…
+ *   POST             /api/ide?action=lampiran-unggah
  */
 export default buatRouter('ide', {
   ide,
@@ -20,4 +22,5 @@ export default buatRouter('ide', {
   'antrean-nilai': antreanNilai,
   rincian,
   nilai,
+  'lampiran-unggah': lampiranUnggah,
 })

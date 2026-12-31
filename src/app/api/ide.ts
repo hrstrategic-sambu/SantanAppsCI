@@ -14,6 +14,15 @@ export interface PayloadIde {
   usulan_perbaikan: string
   perkiraan_biaya?: number | null
   target: TargetIde[]
+  dokumentasi?: DokumentasiIde[]
+}
+
+/** Metadata lampiran yang sudah diunggah ke bucket `santan-lampiran`. */
+export interface DokumentasiIde {
+  path_storage: string
+  nama_berkas: string
+  ukuran_byte: number
+  tipe_mime: string
 }
 
 export interface HasilBuatIde {
@@ -45,4 +54,26 @@ export interface BarisIdeSaya {
 /** GET /api/ide — daftar ide milik pengguna sesi (maks 100). */
 export function daftarIdeSaya() {
   return panggilApi<{ baris: BarisIdeSaya[] }>(apiUrl('ide', 'ide'))
+}
+
+/** POST /api/ide?action=lampiran-unggah — minta signed upload URL untuk satu berkas. */
+export function mintaUrlUnggah(berkas: File) {
+  return panggilApi<{ ok: true; path_storage: string; signed_url: string }>(apiUrl('ide', 'lampiran-unggah'), {
+    method: 'POST',
+    body: JSON.stringify({ nama_berkas: berkas.name, ukuran_byte: berkas.size, tipe_mime: berkas.type }),
+  })
+}
+
+/** Unggah berkas langsung ke Supabase Storage memakai signed URL (tanpa melewati Serverless Function). */
+export async function unggahKeStorage(signedUrl: string, berkas: File): Promise<boolean> {
+  try {
+    const res = await fetch(signedUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': berkas.type, 'x-upsert': 'false' },
+      body: berkas,
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }

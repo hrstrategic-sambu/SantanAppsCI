@@ -3,13 +3,22 @@ import { db } from '../../_lib/supabase'
 import { kirimGalat, kirimJson, tolakMetode, badan } from '../../_lib/http'
 import { wajibSesi } from '../../_lib/auth'
 import { catatAudit } from '../../_lib/audit'
-import { ASPEK_SAH, angkaAtauNull, bacaDokumentasi, bacaTarget, kodeDeptCadangan } from '../../_lib/ide'
+import {
+  ASPEK_SAH,
+  angkaAtauNull,
+  bacaDokumentasi,
+  bacaTarget,
+  htmlKosong,
+  kodeDeptCadangan,
+  prefiksLampiranIde,
+} from '../../_lib/ide'
 
 /**
  * POST /api/ide — FR-IDE-001 + FR-IDE-002 (PR-301)
  * NIK = pengguna sesi (nama/unit/divisi/departemen dari master, BR-206); target QCDSMPEI
  * minimal 1 aspek; dokumentasi opsional ≤ 5 MB (E-IDE-002); IDEA CODE via `buat_idea_code()`
- * (atomik, BR-303). GET /api/ide → daftar ide milik pengguna sendiri.
+ * (atomik, BR-303). Lampiran diunggah dulu lewat `action=lampiran-unggah`; hanya path di folder
+ * pengusul yang diterima. GET → daftar ide milik pengguna sendiri.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== 'POST' && req.method !== 'GET') {
@@ -47,7 +56,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const usulan = teks('usulan_perbaikan')
   const scope = teks('scope_area')
 
-  if (!judul || !deskripsi || !dampak || !penyebab || !usulan) {
+  if (!judul || htmlKosong(deskripsi) || htmlKosong(dampak) || htmlKosong(penyebab) || htmlKosong(usulan)) {
     kirimGalat(res, 'E-VAL-001', {
       field: ['judul', 'deskripsi_kondisi', 'dampak_masalah', 'penyebab_akar_masalah', 'usulan_perbaikan'],
     })
@@ -63,6 +72,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   const { dok: dokumentasi, galat: galatDok } = bacaDokumentasi(body.dokumentasi)
   if (galatDok) {
     kirimGalat(res, 'E-IDE-002', galatDok)
+    return
+  }
+  const prefiks = prefiksLampiranIde(pengguna.id_karyawan)
+  if (dokumentasi.some((d) => !d.path_storage.startsWith(prefiks))) {
+    kirimGalat(res, 'E-IDE-002', { sebab: 'lampiran_bukan_milik_pengusul' })
     return
   }
 

@@ -2,9 +2,16 @@
 
 Rujukan: `FRD_SANTAN_ID.md` §3.1 (FR-AUTH), §3.2 (FR-RBAC), §3.3 (FR-AUDIT), §5 (kontrak), §6 (kode galat).
 
+> **Format URL saat ini (gabungan, maks. 11 Serverless Function):** semua endpoint di dokumen ini
+> sekarang dipanggil sebagai `/api/<grup>?action=<aksi>&<param>=…` — contoh `POST /api/ide/{idea_code}/nilai`
+> menjadi `POST /api/ide?action=nilai&idea_code=…`. Daftar grup & action lengkap ada di komentar kepala
+> setiap `api/<grup>.ts`; aturan penambahan endpoint ada di `AGENTS.md` → *Backend & Data Rules*.
+> Action baru: `POST /api/ide?action=lampiran-unggah` (signed upload URL lampiran ke `santan-lampiran`) dan
+> `GET /api/dashboard?action=notifikasi` (`{ belum_dibaca, baris }` untuk pengguna sesi).
+
 ## 1. Arsitektur
 
-- **Vercel Serverless Functions** di folder `api/` (runtime Node; berkas `_lib/*` bukan rute karena berawalan `_`).
+- **Vercel Serverless Functions** di folder `api/` (runtime Node; `_lib/*` dan `_handlers/*` bukan rute karena berawalan `_`). Maksimal 11 fungsi — saat ini 10 router `api/<grup>.ts`.
 - Semua akses database melalui **`service_role`** (`api/_lib/supabase.ts`). RLS 49/49 default-deny + tidak ada hak `anon`, sehingga data hanya bisa dibaca/ditulis server (BR-106, FR-RBAC-003).
 - Sesi = cookie **`santan_sesi`** (`HttpOnly; Secure; SameSite=Lax; Path=/`, 8 jam). Nilai cookie = token acak 32 byte (base64url); database hanya menyimpan `sha256(token)` di `sesi_pengguna.token_hash` (BR-809, D-08).
 - `vercel.json` me-rewrite semua path selain `/api/*` ke `/index.html` (SPA React Router), sehingga `/api` tidak pernah tertimpa.
