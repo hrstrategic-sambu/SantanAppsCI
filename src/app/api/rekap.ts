@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface ProsesRekap {
   id: string
@@ -49,24 +49,24 @@ export function hitungRekap(tahun?: number) {
     jumlah_karyawan: number
     jumlah_baris: number
     checksum: string
-  }>('/api/rekap/hitung', { method: 'POST', body: JSON.stringify({ tahun }) })
+  }>(apiUrl('rekap', 'hitung'), { method: 'POST', body: JSON.stringify({ tahun }) })
 }
 
 /** GET /api/rekap?tahun= — daftar proses rekap tahun siklus. */
 export function daftarRekap(tahun?: number) {
-  return panggilApi<{ tahun: number; daftar: ProsesRekap[] }>(`/api/rekap${kueriString({ tahun })}`)
+  return panggilApi<{ tahun: number; daftar: ProsesRekap[] }>(apiUrl('rekap', 'rekap', { tahun }))
 }
 
 /** GET /api/rekap?rekap_id= — proses + baris rekap (maks 5000). */
 export function ambilRekap(rekapId: string) {
   return panggilApi<{ proses: ProsesRekap; baris: BarisRekap[]; jumlah_baris_ditampilkan: number }>(
-    `/api/rekap${kueriString({ rekap_id: rekapId })}`,
+    apiUrl('rekap', 'rekap', { rekap_id: rekapId }),
   )
 }
 
 /** POST /api/rekap/final — finalisasi rekap (BR-712). */
 export function finalkanRekap(rekapId: string) {
-  return panggilApi<{ ok: true; rekap_id: string; tahun_siklus: number; status: string }>('/api/rekap/final', {
+  return panggilApi<{ ok: true; rekap_id: string; tahun_siklus: number; status: string }>(apiUrl('rekap', 'final'), {
     method: 'POST',
     body: JSON.stringify({ rekap_id: rekapId }),
   })
@@ -87,7 +87,7 @@ export interface HasilEkspor {
 
 /** POST /api/rekap/ekspor — susun 16 kolom POJS (FR-REK-004). */
 export function eksporPojs(p: { rekap_id?: string; tahun?: number; filter?: { unit?: string; divisi?: string; departemen?: string } }) {
-  return panggilApi<HasilEkspor>('/api/rekap/ekspor', { method: 'POST', body: JSON.stringify(p) })
+  return panggilApi<HasilEkspor>(apiUrl('rekap', 'ekspor'), { method: 'POST', body: JSON.stringify(p) })
 }
 
 export interface RekapFinalRingkas {
@@ -143,7 +143,7 @@ export const KELAS_STATUS_KIRIM: Record<string, string> = {
 /** GET /api/rekap/kirim — batch kirim POJS per tahun + rekap FINAL tahun tsb. */
 export function daftarKirim(tahun?: number) {
   return panggilApi<{ tahun: number; rekap_final: RekapFinalRingkas | null; baris: BatchKirim[] }>(
-    `/api/rekap/kirim${kueriString({ tahun })}`,
+    apiUrl('rekap', 'kirim', { tahun }),
   )
 }
 
@@ -155,7 +155,7 @@ export function kirimPojs(p: { rekap_id?: string; tahun?: number; unit?: string;
     tahun_siklus: number
     unit_diproses: number
     hasil: HasilKirimUnit[]
-  }>('/api/rekap/kirim', { method: 'POST', body: JSON.stringify(p) })
+  }>(apiUrl('rekap', 'kirim'), { method: 'POST', body: JSON.stringify(p) })
 }
 
 /** POST /api/rekap/kirim/status — catat status verifikasi POJS (BR-713). */
@@ -170,5 +170,5 @@ export function ubahStatusKirim(p: { batch_id: string; status: string; catatan?:
     tahun_siklus: number
     catatan: string | null
     status_diperbarui_pada: string
-  }>('/api/rekap/kirim/status', { method: 'POST', body: JSON.stringify(p) })
+  }>(apiUrl('rekap', 'kirim-status'), { method: 'POST', body: JSON.stringify(p) })
 }

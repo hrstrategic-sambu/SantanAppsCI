@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface SaldoPoin {
   nik: string
@@ -11,7 +11,7 @@ export interface SaldoPoin {
 
 /** GET /api/poin/saldo — saldo dari v_saldo_poin (BR-609). */
 export function ambilSaldo(nik?: string) {
-  return panggilApi<{ saldo: SaldoPoin }>(`/api/poin/saldo${kueriString({ nik })}`)
+  return panggilApi<{ saldo: SaldoPoin }>(apiUrl('poin', 'saldo', { nik }))
 }
 
 export interface BarisBuku {
@@ -35,7 +35,7 @@ export interface BarisBuku {
 /** GET /api/poin/buku — buku poin append-only berfilter. */
 export function daftarBuku(p: { tahun?: number; tahap?: string; jenis?: string; halaman?: number; ukuran?: number; nik?: string }) {
   return panggilApi<{ baris: BarisBuku[]; total: number; halaman: number; ukuran: number; tahun: number }>(
-    `/api/poin/buku${kueriString({ ...p })}`,
+    apiUrl('poin', 'buku', { ...p }),
   )
 }
 
@@ -53,7 +53,7 @@ export interface Hadiah {
 
 export function daftarHadiah(semua = false) {
   return panggilApi<{ baris: Hadiah[] }>(
-    `/api/poin/hadiah${kueriString({ semua: semua ? 'true' : undefined })}`,
+    apiUrl('poin', 'hadiah', { semua: semua ? 'true' : undefined }),
   )
 }
 
@@ -70,7 +70,7 @@ export interface HasilTukar {
 
 /** POST /api/poin/tukar — ajukan penukaran (poin ditahan). */
 export function tukarHadiah(kode: string) {
-  return panggilApi<HasilTukar>('/api/poin/tukar', { method: 'POST', body: JSON.stringify({ kode }) })
+  return panggilApi<HasilTukar>(apiUrl('poin', 'tukar'), { method: 'POST', body: JSON.stringify({ kode }) })
 }
 
 export interface BarisPenukaran {
@@ -92,14 +92,14 @@ export interface BarisPenukaran {
 
 export function daftarPenukaran(p: { status?: string; semua?: boolean; halaman?: number; ukuran?: number }) {
   return panggilApi<{ baris: BarisPenukaran[]; total: number; halaman: number; ukuran: number }>(
-    `/api/poin/penukaran${kueriString({ status: p.status, semua: p.semua ? 'true' : undefined, halaman: p.halaman, ukuran: p.ukuran })}`,
+    apiUrl('poin', 'penukaran', { status: p.status, semua: p.semua ? 'true' : undefined, halaman: p.halaman, ukuran: p.ukuran }),
   )
 }
 
 /** POST /api/poin/penukaran/status — SIAP_DIAMBIL | DISERAHKAN | DIBATALKAN (BR-609). */
 export function ubahStatusPenukaran(p: { id: string; ke: string; catatan?: string }) {
   return panggilApi<{ ok: true; id: string; nomor: string; dari: string; ke: string }>(
-    '/api/poin/penukaran/status',
+    apiUrl('poin', 'penukaran-status'),
     { method: 'POST', body: JSON.stringify(p) },
   )
 }
@@ -107,7 +107,7 @@ export function ubahStatusPenukaran(p: { id: string; ke: string; catatan?: strin
 /** POST /api/poin/koreksi — koreksi manual Komite (BR-601). */
 export function simpanKoreksi(p: { nik: string; poin: number; alasan: string; tahap?: string }) {
   return panggilApi<{ ok: true; id_mutasi: string; poin: number; tahun_siklus: number }>(
-    '/api/poin/koreksi',
+    apiUrl('poin', 'koreksi'),
     { method: 'POST', body: JSON.stringify(p) },
   )
 }
@@ -136,13 +136,13 @@ export interface HasilUsulan {
 
 /** POST /api/poin/tertinggal — hitung usulan poin tertinggal (BR-611, tidak menulis). */
 export function hitungTertinggal(tahun?: number) {
-  return panggilApi<HasilUsulan>('/api/poin/tertinggal', { method: 'POST', body: JSON.stringify({ tahun }) })
+  return panggilApi<HasilUsulan>(apiUrl('poin', 'tertinggal'), { method: 'POST', body: JSON.stringify({ tahun }) })
 }
 
 /** POST /api/poin/terapkan — terapkan usulan terpilih sebagai baris MASUK. */
 export function terapkanPoin(tahun: number, pilih: string[]) {
   return panggilApi<{ ok: true; tahun: number; diterapkan: number; total_poin: number; id_mutasi: string[] }>(
-    '/api/poin/terapkan',
+    apiUrl('poin', 'terapkan'),
     { method: 'POST', body: JSON.stringify({ tahun, pilih }) },
   )
 }
@@ -157,13 +157,13 @@ export interface BarisStandar {
 
 /** GET /api/poin/standar — parameter standar poin + kuota ide. */
 export function ambilStandar() {
-  return panggilApi<{ baris: BarisStandar[]; kuota_ide_per_orang_per_tahun: unknown }>('/api/poin/standar')
+  return panggilApi<{ baris: BarisStandar[]; kuota_ide_per_orang_per_tahun: unknown }>(apiUrl('poin', 'standar'))
 }
 
 /** PATCH /api/pengaturan/poin.kuota_ide_per_orang_per_tahun — kuota ide berpoin (BR-606; 0 = tanpa batas). */
 export function ubahKuotaIde(nilai: number) {
   return panggilApi<{ ok: true; kunci: string; nilai: unknown }>(
-    `/api/pengaturan/${encodeURIComponent('poin.kuota_ide_per_orang_per_tahun')}`,
+    apiUrl('master', 'pengaturan-ubah', { kunci: 'poin.kuota_ide_per_orang_per_tahun' }),
     { method: 'PATCH', body: JSON.stringify({ nilai }) },
   )
 }
@@ -171,7 +171,7 @@ export function ubahKuotaIde(nilai: number) {
 /** PATCH /api/poin/standar/{kunci} — ubah parameter (tidak retroaktif, BR-608). */
 export function ubahStandar(kunci: string, nilai: unknown) {
   return panggilApi<{ ok: true; kunci: string; nilai: unknown }>(
-    `/api/poin/standar/${encodeURIComponent(kunci)}`,
+    apiUrl('poin', 'standar-ubah', { kunci }),
     { method: 'PATCH', body: JSON.stringify({ nilai }) },
   )
 }

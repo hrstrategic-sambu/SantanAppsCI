@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface IdeRingkasSesi {
   idea_code: string
@@ -82,7 +82,7 @@ export function ideDariSesi(ide: SesiRingkas['ide']): IdeRingkasSesi | null {
 
 /** GET /api/sesi — daftar sesi penilaian (FR-AKH-002). */
 export function daftarSesi(p: { ide?: string; jenis?: string; status?: string } = {}) {
-  return panggilApi<{ baris: SesiRingkas[] }>(`/api/sesi${kueriString({ ...p })}`)
+  return panggilApi<{ baris: SesiRingkas[] }>(apiUrl('sesi', 'sesi', { ...p }))
 }
 
 /** POST /api/sesi — jadwalkan sesi (token dibuat server). */
@@ -106,18 +106,18 @@ export function jadwalkanSesi(p: {
     status: string
     panelis: Array<{ nik: string; nama: string }>
     jumlah_panelis: number
-  }>('/api/sesi', { method: 'POST', body: JSON.stringify(p) })
+  }>(apiUrl('sesi', 'sesi'), { method: 'POST', body: JSON.stringify(p) })
 }
 
 /** GET /api/sesi/{id} — detail sesi + panelis + skor + kriteria. */
 export function ambilSesi(id: string) {
-  return panggilApi<SesiDetail>(`/api/sesi/${encodeURIComponent(id)}`)
+  return panggilApi<SesiDetail>(apiUrl('sesi', 'detail', { id }))
 }
 
 /** POST /api/sesi/{id}/status — TERJADWAL → DIBUKA → DITUTUP. */
 export function ubahStatusSesi(id: string, ke: 'DIBUKA' | 'DITUTUP') {
   return panggilApi<{ ok: true; id: string; dari: string; ke: string; waktu: string }>(
-    `/api/sesi/${encodeURIComponent(id)}/status`,
+    apiUrl('sesi', 'status', { id }),
     { method: 'POST', body: JSON.stringify({ ke }) },
   )
 }
@@ -125,7 +125,7 @@ export function ubahStatusSesi(id: string, ke: 'DIBUKA' | 'DITUTUP') {
 /** POST /api/sesi/{id}/panelis — tambah panelis (NIK). */
 export function tambahPanelis(id: string, nik: string) {
   return panggilApi<{ ok: true; id: string; nik: string; nama: string; urutan: number }>(
-    `/api/sesi/${encodeURIComponent(id)}/panelis`,
+    apiUrl('sesi', 'panelis', { id }),
     { method: 'POST', body: JSON.stringify({ nik }) },
   )
 }
@@ -133,7 +133,7 @@ export function tambahPanelis(id: string, nik: string) {
 /** POST /api/sesi/{id}/panelis — tandai kehadiran panelis. */
 export function tandaiHadir(id: string, sesiPanelisId: string, hadir: boolean) {
   return panggilApi<{ ok: true; sesi_panelis_id: string; nik: string; nama: string; hadir: boolean }>(
-    `/api/sesi/${encodeURIComponent(id)}/panelis`,
+    apiUrl('sesi', 'panelis', { id }),
     { method: 'POST', body: JSON.stringify({ sesi_panelis_id: sesiPanelisId, hadir }) },
   )
 }
@@ -151,7 +151,7 @@ export function kirimNilaiPanelis(
     total: number
     diganti: number
     rincian: Array<{ kriteria_kode: string; nama: string; bobot: number; skor: number; nilai: number }>
-  }>(`/api/sesi/${encodeURIComponent(id)}/nilai`, { method: 'POST', body: JSON.stringify(p) })
+  }>(apiUrl('sesi', 'nilai', { id }), { method: 'POST', body: JSON.stringify(p) })
 }
 
 export interface BeritaAcaraDetail {
@@ -164,7 +164,7 @@ export interface BeritaAcaraDetail {
 
 /** GET /api/berita-acara/{sesi_id} — sesi + panelis + skor + berita acara. */
 export function ambilBeritaAcara(sesiId: string) {
-  return panggilApi<BeritaAcaraDetail>(`/api/berita-acara/${encodeURIComponent(sesiId)}`)
+  return panggilApi<BeritaAcaraDetail>(apiUrl('charter', 'berita-acara', { sesi_id: sesiId }))
 }
 
 /** POST /api/berita-acara/{sesi_id} — buat berita acara (satu per sesi). */
@@ -176,7 +176,7 @@ export function buatBeritaAcara(sesiId: string, hasil?: string) {
     hasil: string
     path_storage: string | null
     catatan: string
-  }>(`/api/berita-acara/${encodeURIComponent(sesiId)}`, {
+  }>(apiUrl('charter', 'berita-acara', { sesi_id: sesiId }), {
     method: 'POST',
     body: JSON.stringify({ hasil: hasil?.trim() || undefined }),
   })

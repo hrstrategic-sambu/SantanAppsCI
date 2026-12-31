@@ -1,4 +1,4 @@
-import { panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface KriteriaAkhir {
   kode: string
@@ -54,7 +54,7 @@ export interface DetailPenilaianAkhir {
 
 /** GET /api/penilaian-akhir/{idea_code} — kriteria, nilai akhir, sesi, rata panelis. */
 export function detailPenilaianAkhir(ideaCode: string) {
-  return panggilApi<DetailPenilaianAkhir>(`/api/penilaian-akhir/${encodeURIComponent(ideaCode)}`)
+  return panggilApi<DetailPenilaianAkhir>(apiUrl('charter', 'penilaian-akhir', { idea_code: ideaCode }))
 }
 
 /** POST /api/penilaian-akhir/{idea_code} — tetapkan nilai akhir konsensus (KOMITE, BR-409). */
@@ -71,7 +71,7 @@ export function tetapkanPenilaianAkhir(
     band_poin: string
     ambang: { tengah: number; tinggi: number }
     jumlah_item: number
-  }>(`/api/penilaian-akhir/${encodeURIComponent(ideaCode)}`, { method: 'POST', body: JSON.stringify(p) })
+  }>(apiUrl('charter', 'penilaian-akhir', { idea_code: ideaCode }), { method: 'POST', body: JSON.stringify(p) })
 }
 
 /** Label band poin (BR-408). */

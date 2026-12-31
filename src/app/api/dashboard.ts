@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 import type { BarisPeringkat, SeriBulanan } from '@/app/data/demoDashboard'
 
 export interface RingkasanDashboard {
@@ -39,5 +39,5 @@ export interface DataDashboard {
 
 /** GET /api/dashboard — agregasi nyata Dashboard (FR-108/FR-801; saving hanya TERVERIFIKASI BR-507). */
 export function ambilDashboard(tahun?: number) {
-  return panggilApi<DataDashboard>(`/api/dashboard${kueriString({ tahun })}`)
+  return panggilApi<DataDashboard>(apiUrl('dashboard', 'dashboard', { tahun }))
 }

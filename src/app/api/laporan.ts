@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface KomponenSaving {
   id?: string
@@ -62,7 +62,7 @@ export interface DetailLaporan {
 
 /** GET /api/laporan/{idea_code} — laporan hasil & saving satu ide (FR-HSL-001/002). */
 export function ambilLaporan(ideaCode: string) {
-  return panggilApi<DetailLaporan>(`/api/laporan/${encodeURIComponent(ideaCode)}`)
+  return panggilApi<DetailLaporan>(apiUrl('hasil', 'laporan', { idea_code: ideaCode }))
 }
 
 export interface PayloadLaporan {
@@ -87,7 +87,7 @@ export function simpanLaporan(ideaCode: string, p: PayloadLaporan) {
     jumlah_komponen: number
     jumlah_realisasi: number
     dikirim_pada: string | null
-  }>(`/api/laporan/${encodeURIComponent(ideaCode)}`, { method: 'POST', body: JSON.stringify(p) })
+  }>(apiUrl('hasil', 'laporan', { idea_code: ideaCode }), { method: 'POST', body: JSON.stringify(p) })
 }
 
 export interface IdeVerifikasi {
@@ -104,7 +104,7 @@ export interface VerifikasiBaris extends Omit<LaporanHasil, 'ide_id'> {
 
 /** GET /api/verifikasi — antrean verifikasi saving (KOMITE/FINANCE). */
 export function daftarVerifikasi(p: { status?: string; ukuran?: number } = {}) {
-  return panggilApi<{ baris: VerifikasiBaris[] }>(`/api/verifikasi${kueriString({ ...p })}`)
+  return panggilApi<{ baris: VerifikasiBaris[] }>(apiUrl('hasil', 'verifikasi', { ...p }))
 }
 
 /** POST /api/verifikasi/{idea_code} — TERVERIFIKASI atau KOREKSI (BR-505/BR-506). */
@@ -125,7 +125,7 @@ export function verifikasiSaving(
     jenis_saving: string | null
     catatan: string | null
     diverifikasi_pada: string
-  }>(`/api/verifikasi/${encodeURIComponent(ideaCode)}`, { method: 'POST', body: JSON.stringify(p) })
+  }>(apiUrl('hasil', 'verifikasi-ide', { idea_code: ideaCode }), { method: 'POST', body: JSON.stringify(p) })
 }
 
 /** Label & kelas status laporan (FR-HSL-001). */

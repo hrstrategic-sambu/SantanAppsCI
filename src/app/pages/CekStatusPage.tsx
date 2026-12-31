@@ -4,6 +4,7 @@ import { ArrowLeft, Search, ShieldCheck } from 'lucide-react'
 import logoSG from '@/imports/Logo_Sambu_Group_transparent.png'
 import { cn } from '@/app/utils/cn'
 import KartuStatus, { type BarisStatus } from '@/app/pages/cek-status/KartuStatus'
+import { apiUrl } from '@/app/api/klien'
 
 /**
  * "Cek status ide saya" — halaman publik (FR-IDE-004, BR-302): tanpa login, tanpa data pribadi
@@ -27,7 +28,7 @@ export default function CekStatusPage() {
     setHasil(null)
     setMemuat(true)
     try {
-      const res = await fetch(`/api/ide/status?${mode}=${encodeURIComponent(isi)}`)
+      const res = await fetch(apiUrl('ide', 'status', { [mode]: isi }))
       const tipe = res.headers.get('content-type') ?? ''
       if (!tipe.includes('application/json')) {
         setGalat('Layanan status ide belum tersedia (server /api belum aktif).')

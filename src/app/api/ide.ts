@@ -1,4 +1,4 @@
-import { panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface TargetIde {
   aspek: string
@@ -27,7 +27,7 @@ export interface HasilBuatIde {
 
 /** POST /api/ide — FR-IDE-001/002 (kirim ide baru → IDEA CODE). */
 export function buatIde(payload: PayloadIde) {
-  return panggilApi<HasilBuatIde>('/api/ide', { method: 'POST', body: JSON.stringify(payload) })
+  return panggilApi<HasilBuatIde>(apiUrl('ide', 'ide'), { method: 'POST', body: JSON.stringify(payload) })
 }
 
 export interface BarisIdeSaya {
@@ -44,5 +44,5 @@ export interface BarisIdeSaya {
 
 /** GET /api/ide — daftar ide milik pengguna sesi (maks 100). */
 export function daftarIdeSaya() {
-  return panggilApi<{ baris: BarisIdeSaya[] }>('/api/ide')
+  return panggilApi<{ baris: BarisIdeSaya[] }>(apiUrl('ide', 'ide'))
 }

@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface PenilaianRingkas {
   nilai: number | null
@@ -26,7 +26,7 @@ export interface BarisAntreanNilai {
 
 export function antreanNilai(p: { cari?: string; unit?: string; status?: string; ukuran?: number }) {
   return panggilApi<{ baris: BarisAntreanNilai[]; total: number; ukuran: number; catatan?: string }>(
-    `/api/ide/antrean-nilai${kueriString({ ...p })}`,
+    apiUrl('ide', 'antrean-nilai', { ...p }),
   )
 }
 
@@ -87,7 +87,7 @@ export interface RincianNilai {
 }
 
 export function rincianNilai(ideaCode: string) {
-  return panggilApi<RincianNilai>(`/api/ide/${encodeURIComponent(ideaCode)}/rincian`)
+  return panggilApi<RincianNilai>(apiUrl('ide', 'rincian', { idea_code: ideaCode }))
 }
 
 export interface PayloadNilai {
@@ -115,7 +115,7 @@ export interface HasilNilai {
 }
 
 export function nilaiIde(ideaCode: string, payload: PayloadNilai) {
-  return panggilApi<HasilNilai>(`/api/ide/${encodeURIComponent(ideaCode)}/nilai`, {
+  return panggilApi<HasilNilai>(apiUrl('ide', 'nilai', { idea_code: ideaCode }), {
     method: 'POST',
     body: JSON.stringify(payload),
   })

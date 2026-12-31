@@ -40,6 +40,18 @@ export function kueriString(parameter: Record<string, string | number | undefine
   return bagian.length > 0 ? `?${bagian.join('&')}` : ''
 }
 
+/**
+ * URL Serverless Function gabungan: `/api/{fungsi}?action={action}&...`.
+ * Parameter path lama (mis. `idea_code`, `id`, `kunci`) dikirim sebagai query.
+ */
+export function apiUrl(
+  fungsi: string,
+  action: string,
+  parameter: Record<string, string | number | undefined | null> = {},
+): string {
+  return `/api/${fungsi}${kueriString({ action, ...parameter })}`
+}
+
 /** Baca berkas menjadi base64 (tanpa prefiks data URL). */
 export function berkasKeBase64(berkas: File): Promise<string> {
   return new Promise((resolve, reject) => {

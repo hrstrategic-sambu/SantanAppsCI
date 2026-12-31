@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface BarisPapan {
   idea_code: string
@@ -26,7 +26,7 @@ export interface HasilPapan {
 
 /** GET /api/implementasi — papan Kanban (FR-IMP-001). */
 export function daftarImplementasi(p: { cari?: string; unit?: string; status?: string; ukuran?: number }) {
-  return panggilApi<HasilPapan>(`/api/implementasi${kueriString({ ...p })}`)
+  return panggilApi<HasilPapan>(apiUrl('implementasi', 'implementasi', { ...p }))
 }
 
 export interface AnggotaTim {
@@ -79,13 +79,13 @@ export interface DetailImplementasi {
 
 /** GET /api/implementasi/{idea_code} — detail proyek. */
 export function detailImplementasi(ideaCode: string) {
-  return panggilApi<DetailImplementasi>(`/api/implementasi/${encodeURIComponent(ideaCode)}`)
+  return panggilApi<DetailImplementasi>(apiUrl('implementasi', 'detail', { idea_code: ideaCode }))
 }
 
 /** POST /api/implementasi/{idea_code}/tim — tambah/hapus anggota tim (BR-316). */
 export function ubahTim(ideaCode: string, payload: { aksi: 'TAMBAH' | 'HAPUS'; peran_tim: string; nik: string }) {
   return panggilApi<{ ok: true; aksi: string; gerbang_tim: GerbangTim }>(
-    `/api/implementasi/${encodeURIComponent(ideaCode)}/tim`,
+    apiUrl('implementasi', 'tim', { idea_code: ideaCode }),
     { method: 'POST', body: JSON.stringify(payload) },
   )
 }
@@ -106,7 +106,7 @@ export interface PayloadTransisi {
 /** POST /api/implementasi/{idea_code}/status — transisi status (FR-IMP-002/003). */
 export function ubahStatus(ideaCode: string, payload: PayloadTransisi) {
   return panggilApi<{ ok: true; idea_code: string; dari: string | null; ke: string; gagal: boolean; gerbang_tim: GerbangTim }>(
-    `/api/implementasi/${encodeURIComponent(ideaCode)}/status`,
+    apiUrl('implementasi', 'status', { idea_code: ideaCode }),
     { method: 'POST', body: JSON.stringify(payload) },
   )
 }

@@ -1,4 +1,5 @@
 import type { Peran } from '@/app/navigation/menuConfig'
+import { apiUrl } from '@/app/api/klien'
 
 /** Profil pengguna dari `GET /api/auth/sesi` (FR-RBAC-002). */
 export interface ProfilServer {
@@ -43,23 +44,23 @@ async function panggil<T>(url: string, init?: RequestInit): Promise<HasilApi<T>>
 }
 
 export function loginServer(idKaryawan: string, password: string) {
-  return panggil<{ ok: true; wajib_ganti_password?: boolean; pengguna: ProfilServer }>('/api/auth/login', {
+  return panggil<{ ok: true; wajib_ganti_password?: boolean; pengguna: ProfilServer }>(apiUrl('auth', 'login'), {
     method: 'POST',
     body: JSON.stringify({ id_karyawan: idKaryawan, password }),
   })
 }
 
 export function gantiPasswordServer(passwordBaru: string, konfirmasiPassword: string) {
-  return panggil<{ ok: true }>('/api/auth/ganti-password', {
+  return panggil<{ ok: true }>(apiUrl('auth', 'ganti-password'), {
     method: 'POST',
     body: JSON.stringify({ password_baru: passwordBaru, konfirmasi_password: konfirmasiPassword }),
   })
 }
 
 export function sesiServer() {
-  return panggil<{ pengguna: ProfilServer }>('/api/auth/sesi')
+  return panggil<{ pengguna: ProfilServer }>(apiUrl('auth', 'sesi'))
 }
 
 export function logoutServer() {
-  return panggil<{ ok: true }>('/api/auth/logout', { method: 'POST' })
+  return panggil<{ ok: true }>(apiUrl('auth', 'logout'), { method: 'POST' })
 }

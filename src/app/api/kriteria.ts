@@ -1,4 +1,4 @@
-import { panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface KriteriaCharter {
   kode: string
@@ -37,7 +37,7 @@ export const LABEL_KELOMPOK: Record<string, string> = {
 
 /** GET /api/kriteria — 5 pilar charter + item penilaian akhir per kelompok (FR-SET-004). */
 export function ambilKriteria() {
-  return panggilApi<DataKriteria>('/api/kriteria')
+  return panggilApi<DataKriteria>(apiUrl('charter', 'kriteria'))
 }
 
 export interface ItemKriteriaKirim {
@@ -52,7 +52,7 @@ export interface ItemKriteriaKirim {
 
 /** POST /api/kriteria/akhir — ganti seluruh item satu kelompok (RPC atomik, BR-406). */
 export function simpanKriteriaAkhir(kelompok: 'SS' | 'QCC_QCP', items: ItemKriteriaKirim[]) {
-  return panggilApi<{ ok: true; kelompok: string; jumlah: number; total_bobot: number }>('/api/kriteria/akhir', {
+  return panggilApi<{ ok: true; kelompok: string; jumlah: number; total_bobot: number }>(apiUrl('charter', 'kriteria-akhir'), {
     method: 'POST',
     body: JSON.stringify({ kelompok, items }),
   })

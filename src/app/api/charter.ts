@@ -1,4 +1,4 @@
-import { panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface KriteriaCharter {
   kode: string
@@ -45,7 +45,7 @@ export interface HasilCharter {
 
 /** GET /api/charter/{idea_code} — charter + 5 pilar + daftar presentasi. */
 export function ambilCharter(ideaCode: string) {
-  return panggilApi<HasilCharter>(`/api/charter/${encodeURIComponent(ideaCode)}`)
+  return panggilApi<HasilCharter>(apiUrl('charter', 'charter', { idea_code: ideaCode }))
 }
 
 export interface PayloadCharter {
@@ -62,7 +62,7 @@ export interface PayloadCharter {
 /** POST /api/charter/{idea_code} — buat / perbarui charter (versi naik saat revisi). */
 export function simpanCharter(ideaCode: string, payload: PayloadCharter) {
   return panggilApi<{ ok: true; aksi: string; versi: number }>(
-    `/api/charter/${encodeURIComponent(ideaCode)}`,
+    apiUrl('charter', 'charter', { idea_code: ideaCode }),
     { method: 'POST', body: JSON.stringify(payload) },
   )
 }
@@ -88,7 +88,7 @@ export interface HasilPresentasi {
 
 /** POST /api/charter/{idea_code}/presentasi — skor 5 pilar + keputusan panelis. */
 export function nilaiPresentasi(ideaCode: string, payload: PayloadPresentasi) {
-  return panggilApi<HasilPresentasi>(`/api/charter/${encodeURIComponent(ideaCode)}/presentasi`, {
+  return panggilApi<HasilPresentasi>(apiUrl('charter', 'presentasi', { idea_code: ideaCode }), {
     method: 'POST',
     body: JSON.stringify(payload),
   })

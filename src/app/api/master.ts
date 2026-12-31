@@ -1,4 +1,4 @@
-import { kueriString, panggilApi } from '@/app/api/klien'
+import { apiUrl, panggilApi } from '@/app/api/klien'
 
 export interface BarisKaryawan {
   id_karyawan: string
@@ -34,7 +34,7 @@ export interface ParameterKaryawan {
 }
 
 export function daftarKaryawan(p: ParameterKaryawan) {
-  return panggilApi<HasilDaftarKaryawan>(`/api/master/karyawan${kueriString({ ...p })}`)
+  return panggilApi<HasilDaftarKaryawan>(apiUrl('master', 'karyawan', { ...p }))
 }
 
 export interface BarisGagalUnggah {
@@ -55,7 +55,7 @@ export interface HasilUnggah {
 }
 
 export function unggahMaster(namaBerkas: string, isiBase64: string, catatan?: string) {
-  return panggilApi<HasilUnggah>('/api/master/karyawan/unggah', {
+  return panggilApi<HasilUnggah>(apiUrl('master', 'unggah'), {
     method: 'POST',
     body: JSON.stringify({ nama_berkas: namaBerkas, isi_base64: isiBase64, catatan }),
   })
