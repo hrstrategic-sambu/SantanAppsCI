@@ -170,6 +170,9 @@ const IZIN: Record<string, Peran[]> = {
   'ide.nilai': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],
   'implementasi.baca': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE', 'ADMINISTRATOR'],
   'implementasi.kelola': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],
+  'charter.baca': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE', 'PANELIS', 'ADMINISTRATOR'],
+  'charter.kelola': ['CI_ADVOCATE', 'KOMITE'],
+  'presentasi.nilai': ['PANELIS', 'KOMITE'],
 }
 
 export function boleh(pengguna: PenggunaSesi, aksi: string): boolean {

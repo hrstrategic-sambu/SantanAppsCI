@@ -40,6 +40,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `GET` | `/api/implementasi/{idea_code}` | FR-IMP-001 | `api/implementasi/[idea_code]/index.ts` |
 | `POST` | `/api/implementasi/{idea_code}/tim` | FR-IMP-004 | `api/implementasi/[idea_code]/tim.ts` |
 | `POST` | `/api/implementasi/{idea_code}/status` | FR-IMP-002, FR-IMP-003 | `api/implementasi/[idea_code]/status.ts` |
+| `GET`·`POST` | `/api/charter/{idea_code}` | FR-CHT-001 (PR-501) | `api/charter/[idea_code]/index.ts` |
+| `POST` | `/api/charter/{idea_code}/presentasi` | FR-CHT-002, FR-CHT-003 (PR-502) | `api/charter/[idea_code]/presentasi.ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -67,6 +69,9 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `ide.nilai` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE (+ cek cakupan departemen ide) |
 | `implementasi.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE, ADMINISTRATOR (+ cakupan) |
 | `implementasi.kelola` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE (+ cakupan) |
+| `charter.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE, PANELIS, ADMINISTRATOR (+ cakupan) |
+| `charter.kelola` | CI_ADVOCATE, KOMITE (+ cakupan) |
+| `presentasi.nilai` | PANELIS, KOMITE |
 
 Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 
@@ -83,6 +88,13 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET /api/implementasi/{idea_code}` — detail proyek: ide + `target` + `tim` + `gerbang_tim` + `persetujuan_panelis` (`perlu`, `keputusan_terakhir`, `disetujui`) + `riwayat` status + `penilaian` + `charter` + `presentasi` terakhir + `lessons_learned`.
 - `POST /api/implementasi/{idea_code}/tim` — body `{ aksi: 'TAMBAH'|'HAPUS', peran_tim, nik }` (peran: CI_SPONSOR · CI_ADVOCATE · KETUA · ANGGOTA · AHLI_PENDUKUNG). Batas: sponsor 1 · advocate ≤ 1 · ketua 1 · anggota ≤ 20 · ahli ≤ 10; ukuran inti KETUA+ANGGOTA SS 1–3 · QCC 3–8 · QCP 3–10 → `E-IMP-003`. Nama & departemen dari `master_karyawan`. Audit `IMPLEMENTASI/UBAH_TIM`; gagal audit ⇒ insert/delete dibatalkan.
 - `POST /api/implementasi/{idea_code}/status` — body `{ ke, catatan, kendala?, lesson_learned?: { penyebab, uraian_kejadian, pelajaran, rekomendasi, link_dokumen? } }`. State machine (FR-IMP-002): `ANTRIAN → PERSIAPAN_PERSETUJUAN` (tim ada **atau** charter ada untuk QCC/QCP), `… → DIJALANKAN` (gerbang tim lengkap → `E-IMP-004`; QCC/QCP wajib keputusan presentasi terakhir `DISETUJUI` → `E-IMP-005`), `DIJALANKAN → SELESAI`, `→ DITUNDA` (wajib `kendala`), `→ DITUTUP` (wajib `catatan` + Lesson Learned lengkap → `E-IMP-002`; ide yang pernah `DIJALANKAN` ditandai `gagal = true`, BR-319); transisi lain → `E-IMP-001`. `catatan` wajib (BR-318). Efek: `status`, `antrean_sejak` saat kembali ke ANTRIAN, `tgl_mulai`/`tgl_selesai`, `gagal`; menulis `ide_riwayat_status` (append-only) + audit `IMPLEMENTASI/UBAH_STATUS` (jika gagal audit ⇒ status dipulihkan).
+
+### Charter & presentasi (gelombang 3a)
+
+- `GET /api/charter/{idea_code}` — `charter` (atau null) + `kriteria` 5 pilar (`master_kriteria_charter` aktif: KETAJAMAN_JUDUL 0.20 · FORMULASI_TARGET_SMART 0.20 · KELAYAKAN_KOMPOSISI_TIM 0.15 · RENCANA_KERJA_TIME_SCHEDULE 0.20 · POTENSI_BENEFIT_PREDIKSI_RISIKO 0.25) + `presentasi` (semua ke-n, terbaru dulu) + `charter_wajib` (true untuk QCC/QCP, BR-401).
+- `POST /api/charter/{idea_code}` — body `{ business_case, peluang_masalah, goal_statement, project_scope, target_selesai, target_mulai?, milestone?, link_presentasi? }` (tanggal `YYYY-MM-DD`). Kolom wajib kosong / tanggal salah → `E-CHT-001`; `target_mulai > target_selesai` → `E-VAL-001`. Buat → `versi = 1`; perbarui → `versi + 1` (revisi). Audit `CHARTER/BUAT|UBAH` (gagal ⇒ perubahan dibatalkan).
+- `POST /api/charter/{idea_code}/presentasi` — body `{ presentasi_ke?, tanggal_presentasi?, skor: [{ kriteria_kode, skor }], keputusan, catatan? }`. Seluruh pilar aktif wajib diskor 1–5 (`E-VAL-001` + daftar `belum_diskor`/`skor_tidak_sah`); `nilai_pilar = bobot × skor × 20`, `total_skor = Σ` (BR-403); `status_skor` dari ambang `pengaturan_sistem` (85 / 70 / 50 → `APPROVED_HIGH_POTENTIAL` / `APPROVED_STANDARD` / `REVISED` / `REJECTED_DROP`, BR-404); `keputusan` ∈ DIJADWALKAN · DISETUJUI · REVISI · DITOLAK. `presentasi_ke` kosong → otomatis `maks + 1` (maks 20). Upsert per (ide, ke-n) (BR-405). Balasan menyertakan `rincian` pilar + `gerbang_dijalankan` (`diperlukan`, `terbuka` = QCC/QCP **dan** keputusan `DISETUJUI`) — inilah yang dibaca endpoint `POST /api/implementasi/{idea_code}/status` untuk `E-IMP-005`. Audit `CHARTER/PRESENTASI` (gagal ⇒ data dipulihkan).
+- Catatan: keputusan presentasi di endpoint ini diisi oleh peran `PANELIS` atau `KOMITE` (asumsi tata kelola; FRD tidak mengunci aktor per-field). `nilai_panelis` per panelis (G3) belum dipakai — endpoint ini menyimpan agregat `charter_presentasi`.
 
 ## 3. Format galat
 
@@ -132,4 +144,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN (FR-MK-002/004, E-MK-*), draft ideation (`ide_draft`, FR-IDE-003), charter/presentasi/penilaian akhir (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN (FR-MK-002/004, E-MK-*), draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
