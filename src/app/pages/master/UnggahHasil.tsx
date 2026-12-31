@@ -15,6 +15,11 @@ export default function UnggahHasil({ hasil }: { hasil: HasilUnggah }) {
         <span className="rounded-full bg-[#FBECE5] px-2.5 py-1 font-semibold text-[#8A3B22]">
           {hasil.jumlah_ditolak} ditolak
         </span>
+        {typeof hasil.peran_berubah === 'number' && (
+          <span className="rounded-full bg-[#EAF2FB] px-2.5 py-1 font-semibold text-[#1E4E8C]">
+            {hasil.peran_berubah} perubahan ROLE
+          </span>
+        )}
         {hasil.unduh_gagal && (
           <a
             href={hasil.unduh_gagal}
@@ -25,6 +30,12 @@ export default function UnggahHasil({ hasil }: { hasil: HasilUnggah }) {
           </a>
         )}
       </div>
+
+      {hasil.sinkron_peran && hasil.sinkron_peran !== 'OK' && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] text-amber-800">
+          Sinkron ROLE ke hak akses: {hasil.sinkron_peran}
+        </p>
+      )}
 
       {hasil.gagal.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">

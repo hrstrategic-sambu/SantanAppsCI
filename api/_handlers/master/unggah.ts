@@ -2,36 +2,31 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import * as XLSX from 'xlsx'
 import { db } from '../../_lib/supabase'
 import { ambilIp, kirimGalat, kirimJson, badan, tolakMetode } from '../../_lib/http'
-import { wajibIzin } from '../../_lib/auth'
-import { petakanHeader, validasiBaris } from '../../_lib/masterUnggah'
+import { wajibIzin, type Peran } from '../../_lib/auth'
+import { cakupanBawaan, petakanHeader, validasiBaris, type DataKaryawan } from '../../_lib/masterUnggah'
 
 const BATAS_BYTE = 4 * 1024 * 1024
 const KOLOM_BANDING = [
+  'reg_no',
   'nama',
   'unit_usaha',
   'divisi',
   'departemen',
   'bagian',
   'jabatan',
+  'peran_ci',
+  'kode_kpi',
   'role',
-  'groupings',
-  'status_karyawan',
-  'keterangan_status_karyawan',
-  'reg_no',
-  'reg_no_ap1',
-  'reg_no_ap2',
-  'join_date',
-  'tgl_efektif',
-  'no_telegram',
-  'corporate_email',
-]
+] as const
 
 /**
- * POST /api/master/karyawan/unggah — FR-MK-001…FR-MK-004 (PR-201)
- * Body JSON: { nama_berkas, isi_base64, catatan? } — berkas .xlsx/.xls/.csv (base64 agar
- * tidak butuh multipart; batas payload Vercel ≈ 4,5 MB). Header dipetakan BERDASARKAN NAMA
- * (case-insensitive). Baris gagal → `master_karyawan_unggah_gagal`; baris valid → upsert
- * per `id_karyawan` (kolom peran TIDAK disentuh, FR-MK-004). Audit `MASTER_KARYAWAN/UNGGAH`.
+ * POST /api/master?action=unggah — FR-MK-001…FR-MK-004 (PR-201), format 12 kolom:
+ * No | REG NO | ID KARYAWAN | NAMA | UNIT USAHA | DIVISI | DEPARTEMEN | BAGIAN | JABATAN | PERAN | KODE | ROLE
+ * Body JSON: { nama_berkas, isi_base64, catatan? } — berkas .xlsx/.xls/.csv (base64; batas ≈ 4 MB).
+ * Header dipetakan berdasarkan nama. Baris gagal → `master_karyawan_unggah_gagal`; baris valid → upsert
+ * per ID KARYAWAN (kode unik + kredensial login). PERAN/KODE → peran_ci/kode_kpi; ROLE disinkronkan
+ * ke `pengguna_peran` (KARYAWAN selalu aktif; peran lain yang tidak tercantum dinonaktifkan).
+ * Audit `MASTER_KARYAWAN/UNGGAH` + per karyawan, serta `AKSES/UBAH_PERAN` untuk perubahan peran.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== 'POST') {
@@ -85,9 +80,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
+  const supabase = db()
+  const { data: kpiData, error: errKpi } = await supabase.from('master_kpi').select('kode, peran')
+  if (errKpi) {
+    kirimGalat(res, 'E-SRV-001', { pesan: errKpi.message })
+    return
+  }
+  const kpiPeran = new Map(
+    ((kpiData ?? []) as Array<{ kode: string; peran: string }>).map((k) => [k.kode.toUpperCase(), k.peran]),
+  )
+
   const dataBaris = baris.slice(1).filter((r) => r.some((sel) => String(sel ?? '').trim() !== ''))
   const terlihat = new Map<string, number>()
-  const valid: Array<{ data: Record<string, string | null> }> = []
+  const valid: Array<{ data: DataKaryawan; peranAplikasi: Peran[] }> = []
   const gagal: Array<{ nomor_baris: number; kode: string; alasan: string; data: Record<string, string> }> = []
 
   dataBaris.forEach((r, i) => {
@@ -105,7 +110,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       })
       return
     }
-    const { data, galat } = validasiBaris(mentah)
+    const { data, peranAplikasi, galat } = validasiBaris(mentah, kpiPeran)
     if (galat || !data) {
       gagal.push({
         nomor_baris: nomorBaris,
@@ -116,10 +121,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       return
     }
     terlihat.set(id, nomorBaris)
-    valid.push({ data })
+    valid.push({ data, peranAplikasi })
   })
 
-  const supabase = db()
   const { data: unggahData, error: errUnggah } = await supabase
     .from('master_karyawan_unggah')
     .insert({
@@ -154,15 +158,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   for (let i = 0; i < ids.length; i += 200) {
     const { data } = await supabase
       .from('master_karyawan')
-      .select(['id_karyawan', ...KOLOM_BANDING].join(','))
+      .select(['id_karyawan', ...KOLOM_BANDING, 'peran_ci_ditetapkan_pada', 'peran_ci_ditetapkan_oleh'].join(','))
       .in('id_karyawan', ids.slice(i, i + 200))
-    for (const r of (data ?? []) as Array<Record<string, unknown>>) lamaPeta.set(String(r.id_karyawan), r)
+    for (const r of (data ?? []) as unknown as Array<Record<string, unknown>>) lamaPeta.set(String(r.id_karyawan), r)
   }
 
   for (let i = 0; i < valid.length; i += 100) {
-    const potong = valid
-      .slice(i, i + 100)
-      .map((v) => ({ ...v.data, unggah_id: unggahId, diperbarui_oleh: pengguna.id_karyawan }))
+    const sekarang = new Date().toISOString()
+    const potong = valid.slice(i, i + 100).map((v) => {
+      const lama = lamaPeta.get(v.data.id_karyawan)
+      const peranBerubah = !lama || String(lama.peran_ci ?? '') !== v.data.peran_ci
+      return {
+        ...v.data,
+        // Kunci seragam per baris (bulk upsert): bawa nilai lama bila PERAN tidak berubah.
+        peran_ci_ditetapkan_pada: peranBerubah ? sekarang : (lama?.peran_ci_ditetapkan_pada ?? null),
+        peran_ci_ditetapkan_oleh: peranBerubah ? pengguna.id_karyawan : (lama?.peran_ci_ditetapkan_oleh ?? null),
+        unggah_id: unggahId,
+        diperbarui_oleh: pengguna.id_karyawan,
+      }
+    })
     const { error } = await supabase.from('master_karyawan').upsert(potong, { onConflict: 'id_karyawan' })
     if (error) {
       await supabase
@@ -178,6 +192,64 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     .from('master_karyawan_unggah')
     .update({ jumlah_diterima: valid.length, jumlah_ditolak: gagal.length })
     .eq('id', unggahId)
+
+  // Sinkron ROLE → pengguna_peran. Cakupan peran yang sudah ada dipertahankan; baris baru memakai
+  // cakupan bawaan. ADMINISTRATOR milik pengunggah tidak pernah dinonaktifkan (cegah terkunci).
+  const auditPeran: Array<{ id: string; sebelum: Peran[]; sesudah: Peran[] }> = []
+  let galatPeran = ''
+  {
+    const lamaPeran = new Map<string, Array<{ id: string; peran: Peran; aktif: boolean }>>()
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data } = await supabase
+        .from('pengguna_peran')
+        .select('id, id_karyawan, peran, aktif')
+        .in('id_karyawan', ids.slice(i, i + 200))
+      for (const r of (data ?? []) as Array<{ id: string; id_karyawan: string; peran: Peran; aktif: boolean }>) {
+        const daftar = lamaPeran.get(r.id_karyawan) ?? []
+        daftar.push(r)
+        lamaPeran.set(r.id_karyawan, daftar)
+      }
+    }
+    const sisipan: Array<Record<string, unknown>> = []
+    const aktifkan: string[] = []
+    const nonaktifkan: string[] = []
+    for (const v of valid) {
+      const id = v.data.id_karyawan
+      const target = Array.from(new Set<Peran>(['KARYAWAN', ...v.peranAplikasi]))
+      const lama = lamaPeran.get(id) ?? []
+      const sebelum = lama.filter((r) => r.aktif).map((r) => r.peran)
+      for (const p of target) {
+        const baris = lama.find((r) => r.peran === p)
+        if (!baris) {
+          sisipan.push({ id_karyawan: id, peran: p, aktif: true, diberikan_oleh: pengguna.id_karyawan, ...cakupanBawaan(p, v.data) })
+        } else if (!baris.aktif) {
+          aktifkan.push(baris.id)
+        }
+      }
+      for (const r of lama) {
+        if (!r.aktif || target.includes(r.peran)) continue
+        if (id === pengguna.id_karyawan && r.peran === 'ADMINISTRATOR') continue
+        nonaktifkan.push(r.id)
+      }
+      const sesudah = Array.from(
+        new Set([...target, ...(id === pengguna.id_karyawan && sebelum.includes('ADMINISTRATOR') ? (['ADMINISTRATOR'] as Peran[]) : [])]),
+      )
+      if ([...sebelum].sort().join() !== [...sesudah].sort().join()) auditPeran.push({ id, sebelum, sesudah })
+    }
+    for (let i = 0; i < sisipan.length && !galatPeran; i += 200) {
+      const { error } = await supabase.from('pengguna_peran').insert(sisipan.slice(i, i + 200))
+      if (error) galatPeran = error.message
+    }
+    for (const [daftar, aktif] of [
+      [aktifkan, true],
+      [nonaktifkan, false],
+    ] as const) {
+      for (let i = 0; i < daftar.length && !galatPeran; i += 200) {
+        const { error } = await supabase.from('pengguna_peran').update({ aktif }).in('id', daftar.slice(i, i + 200))
+        if (error) galatPeran = error.message
+      }
+    }
+  }
 
   // Audit: 1 baris UNGGAH + per karyawan (TAMBAH / UBAH hanya bila ada kolom berubah) — FR-MK-004
   const ua = req.headers['user-agent']
@@ -240,6 +312,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     }
   }
 
+  for (const a of auditPeran) {
+    auditBaris.push({
+      ...dasarAudit,
+      modul: 'AKSES',
+      entitas: 'ID KARYAWAN',
+      entitas_id: a.id,
+      aksi: 'UBAH_PERAN',
+      alasan: 'Sinkron ROLE dari unggah Master Karyawan',
+      nilai_sebelum: { peran: a.sebelum },
+      nilai_sesudah: { peran: a.sesudah },
+    })
+  }
+
   let auditGagal = false
   for (let i = 0; i < auditBaris.length; i += 200) {
     const { error } = await supabase.from('audit_trail').insert(auditBaris.slice(i, i + 200))
@@ -257,6 +342,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     jumlah_ditolak: gagal.length,
     gagal: gagal.map((g) => ({ nomor_baris: g.nomor_baris, kode: g.kode, alasan: g.alasan })),
     unduh_gagal: gagal.length > 0 ? `/api/master?action=unggah-gagal&id=${encodeURIComponent(unggahId)}` : null,
+    peran_berubah: auditPeran.length,
+    sinkron_peran: galatPeran ? `GAGAL — ${galatPeran}` : 'OK',
     audit: auditGagal ? 'GAGAL — periksa audit_trail (E-AUDIT-001)' : 'OK',
   })
 }

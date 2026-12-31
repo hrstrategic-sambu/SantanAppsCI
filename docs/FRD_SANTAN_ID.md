@@ -442,6 +442,10 @@ Nilai terverifikasi setelah migrasi G1 (`00`…`08`): **11 tabel**, **11 RLS akt
 | `E-MK-006` | `Unit Usaha` kosong (D-01) | baris ditolak |
 | `E-MK-007` | `Status Karyawan` kosong | baris ditolak |
 | `E-MK-008` | panjang melebihi batas kolom (`id_karyawan` 64, `nama` 255, `unit_usaha` 128) | baris ditolak |
+| `E-MK-012` | `ID KARYAWAN` memuat spasi/karakter tidak sah (kode unik & kredensial login) | baris ditolak |
+| `E-MK-013` | `PERAN` bukan nilai `peran_ci` | baris ditolak |
+| `E-MK-014` | `KODE` tidak ada di Master KPI atau bukan milik `PERAN` | baris ditolak |
+| `E-MK-015` | `ROLE` bukan peran aplikasi yang dikenal | baris ditolak |
 
 - **Satu baris gagal tidak membatalkan baris lain.** Baris valid tetap diproses (upsert).
 - `ID Karyawan` duplikat **terhadap database** bukan kesalahan: baris diperlakukan sebagai **update** (FR-MK-004).
@@ -922,7 +926,7 @@ Semua endpoint memakai sesi cookie (FR-AUTH-002) dan memeriksa peran + cakupan (
 | `E-AUDIT-001` | 500 | Gagal mencatat audit | transaksi dibatalkan seluruhnya |
 | `E-SET-001` | 400 | Nilai parameter tidak sesuai tipe | JSON tidak sesuai tipe kunci |
 | `E-MK-001` | 400 | Kolom wajib tidak ditemukan: … | header berkas tidak lengkap |
-| `E-MK-002`…`E-MK-008` | – | (dikembalikan pada laporan baris gagal, bukan HTTP error) | lihat FR-MK-002 |
+| `E-MK-002`…`E-MK-008`, `E-MK-012`…`E-MK-015` | – | (dikembalikan pada laporan baris gagal, bukan HTTP error) | lihat FR-MK-002 |
 | `E-MK-010` | 500 | Unggahan dibatalkan seluruhnya | kegagalan database saat unggah |
 | `E-MK-011` | 409 | Karyawan masih direferensikan transaksi | hapus permanen ditolak |
 | `E-KPI-001` | 409 | Total BOBOT untuk PERAN … harus 1,00 | pelanggaran Σbobot |

@@ -4,11 +4,12 @@ import { kirimGalat, kirimJson, kueri, tolakMetode } from '../../_lib/http'
 import { wajibIzin } from '../../_lib/auth'
 
 const KOLOM =
-  'id_karyawan, nama, unit_usaha, divisi, departemen, bagian, jabatan, role, groupings, status_karyawan, peran_ci, peran_ci_override, aktif'
+  'reg_no, id_karyawan, nama, unit_usaha, divisi, departemen, bagian, jabatan, peran_ci, kode_kpi, role, peran_ci_override, aktif'
 
 /**
  * GET /api/master/karyawan — FR-MK-007 (PR-201)
- * Filter: cari (nama/ID), unit, divisi, departemen, aktif (true/false), halaman, ukuran (≤200).
+ * Kolom mengikuti format unggah 12 kolom (REG NO … ROLE). Filter: cari (nama/ID KARYAWAN/REG NO),
+ * unit, divisi, departemen, aktif (true/false), halaman, ukuran (≤200).
  * Hanya ADMINISTRATOR (FR-RBAC-001).
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
@@ -39,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
   if (aktif === 'true' || aktif === 'false') q = q.eq('aktif', aktif === 'true') as Kueri
 
   const cari = (kueri(req, 'cari') ?? '').replace(/[(),%*]/g, '').trim()
-  if (cari) q = q.or(`nama.ilike.%${cari}%,id_karyawan.ilike.%${cari}%`) as Kueri
+  if (cari) q = q.or(`nama.ilike.%${cari}%,id_karyawan.ilike.%${cari}%,reg_no.ilike.%${cari}%`) as Kueri
 
   const { data, count, error } = await q.order('nama', { ascending: true }).range(mulai, mulai + ukuran - 1)
   if (error) {

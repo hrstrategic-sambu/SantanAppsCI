@@ -12,8 +12,8 @@ import KaryawanTable from '@/app/pages/master/KaryawanTable'
 import UnggahPanel from '@/app/pages/master/UnggahPanel'
 
 /**
- * Master Karyawan (PR-201, FR-MK-007): daftar + filter + paginasi (`GET /api/master/karyawan`)
- * dan panel unggah 19 kolom (`POST /api/master/karyawan/unggah`). Otorisasi tetap di server
+ * Master Karyawan (PR-201, FR-MK-007): daftar + filter + paginasi (`master?action=karyawan`)
+ * dan panel unggah format 12 kolom (`master?action=unggah`). Otorisasi tetap di server
  * (RBAC `master_karyawan.*` = ADMINISTRATOR).
  */
 export default function MasterKaryawanPage() {
@@ -68,8 +68,9 @@ export default function MasterKaryawanPage() {
             {t('nav.master.karyawan')}
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            Rujukan utama NAMA / DIVISI / DEPARTEMEN seluruh modul (BR-206).{' '}
-            {bolehUnggah ? 'Anda dapat mengunggah berkas 19 kolom.' : 'Unggah hanya untuk Administrator.'}
+            Rujukan utama NAMA / DIVISI / DEPARTEMEN seluruh modul (BR-206). ID KARYAWAN adalah kode unik sekaligus
+            kredensial login.{' '}
+            {bolehUnggah ? 'Anda dapat mengunggah berkas format 12 kolom.' : 'Unggah hanya untuk Administrator.'}
           </p>
         </div>
         {data && (
@@ -111,7 +112,12 @@ export default function MasterKaryawanPage() {
         </div>
       )}
 
-      <KaryawanTable baris={data?.baris ?? []} memuat={memuat} offline={offline} />
+      <KaryawanTable
+        baris={data?.baris ?? []}
+        memuat={memuat}
+        offline={offline}
+        nomorAwal={(halaman - 1) * ukuran + 1}
+      />
 
       {data && (
         <TablePaginationBar

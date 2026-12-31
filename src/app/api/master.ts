@@ -1,6 +1,9 @@
 import { apiUrl, panggilApi } from '@/app/api/klien'
 
+/** Baris Master Karyawan — urutan field mengikuti format unggah 12 kolom. */
 export interface BarisKaryawan {
+  reg_no: string | null
+  /** Kode unik karyawan sekaligus kredensial login. */
   id_karyawan: string
   nama: string
   unit_usaha: string
@@ -8,13 +11,31 @@ export interface BarisKaryawan {
   departemen: string
   bagian: string | null
   jabatan: string | null
-  role: string | null
-  groupings: string | null
-  status_karyawan: string
+  /** PERAN (peran CI). */
   peran_ci: string | null
+  /** KODE (kode KPI di Master KPI). */
+  kode_kpi: string | null
+  /** ROLE (peran aplikasi, dipisah koma). */
+  role: string | null
   peran_ci_override: boolean
   aktif: boolean
 }
+
+/** Header berkas unggah Master Karyawan (urutan baku). */
+export const HEADER_UNGGAH_KARYAWAN = [
+  'No',
+  'REG NO',
+  'ID KARYAWAN',
+  'NAMA',
+  'UNIT USAHA',
+  'DIVISI',
+  'DEPARTEMEN',
+  'BAGIAN',
+  'JABATAN',
+  'PERAN',
+  'KODE',
+  'ROLE',
+] as const
 
 export interface HasilDaftarKaryawan {
   baris: BarisKaryawan[]
@@ -51,6 +72,8 @@ export interface HasilUnggah {
   jumlah_ditolak: number
   gagal: BarisGagalUnggah[]
   unduh_gagal: string | null
+  peran_berubah?: number
+  sinkron_peran?: string
   audit: string
 }
 
