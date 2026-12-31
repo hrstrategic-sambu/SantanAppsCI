@@ -36,6 +36,10 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `GET`·`POST` | `/api/ide` | FR-IDE-001, FR-IDE-002 (PR-301) | `api/ide/index.ts` |
 | `POST` | `/api/ide/{idea_code}/nilai` | FR-IDE-005 (PR-303) | `api/ide/[idea_code]/nilai.ts` |
 | `GET` | `/api/ide/status` (publik) | FR-IDE-004 | `api/ide/status.ts` |
+| `GET` | `/api/implementasi` | FR-IMP-001, FR-IMP-005 | `api/implementasi/index.ts` |
+| `GET` | `/api/implementasi/{idea_code}` | FR-IMP-001 | `api/implementasi/[idea_code]/index.ts` |
+| `POST` | `/api/implementasi/{idea_code}/tim` | FR-IMP-004 | `api/implementasi/[idea_code]/tim.ts` |
+| `POST` | `/api/implementasi/{idea_code}/status` | FR-IMP-002, FR-IMP-003 | `api/implementasi/[idea_code]/status.ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -61,6 +65,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `pengaturan.baca`, `pengaturan.ubah` | KOMITE, ADMINISTRATOR |
 | `akses.kelola` | ADMINISTRATOR |
 | `ide.nilai` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE (+ cek cakupan departemen ide) |
+| `implementasi.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE, ADMINISTRATOR (+ cakupan) |
+| `implementasi.kelola` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE (+ cakupan) |
 
 Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 
@@ -70,6 +76,13 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET /api/ide` — daftar ide milik pengguna sesi (maks 100).
 - `POST /api/ide/{idea_code}/nilai` — body `{ gate:[{kriteria_kode,jawaban,catatan?}], skor?:{problem_definition,impact_scope,roi,catatan_*}, kategori_project? }`. Semua kriteria aktif `master_kriteria_gugur` wajib dijawab; satu `jawaban: true` → `GUGUR` + `TIDAK_DIREKOMENDASIKAN` (BR-304). Lolos → skor 1–5 tiap aspek → `NILAI = round((0,30·s1+0,30·s2+0,40·s3)/5×100, 1)` (BR-305); ambang dari `pengaturan_sistem` (80/65/65, BR-306); `kategori_project` wajib bila NILAI ≥ 65 (BR-307); NILAI ≥ ambang antrean & status masih kosong → status `ANTRIAN` + baris `ide_riwayat_status` (BR-309). Penilaian ulang menimpa baris yang sama (BR-308).
 - `GET /api/ide/status?kode=…` atau `?nik=…` — publik, tanpa data pribadi (BR-302/BR-104): `tahap` (`DIAJUKAN`/`DINILAI`/`GUGUR`/status tindak lanjut), `rekomendasi`, `nilai`, `kategori_project`, tanggal. Rate limit 30/menit/IP (in-memory per instance — produksi disarankan Vercel KV/Upstash).
+
+### Implementasi (gelombang 2b)
+
+- `GET /api/implementasi?status=&cari=&unit=&ukuran=` — papan Kanban (FR-IMP-001): ide berstatus tidak-null, cakupan departemen diterapkan; tiap baris membawa `umur_antrean_hari` + `aging` (`normal` ≤ 91 hari, `perlu_dibahas` > 91, `wajib_diputuskan` > 183 — BR-317); `ringkasan.per_status` untuk 6 kolom.
+- `GET /api/implementasi/{idea_code}` — detail proyek: ide + `target` + `tim` + `gerbang_tim` + `persetujuan_panelis` (`perlu`, `keputusan_terakhir`, `disetujui`) + `riwayat` status + `penilaian` + `charter` + `presentasi` terakhir + `lessons_learned`.
+- `POST /api/implementasi/{idea_code}/tim` — body `{ aksi: 'TAMBAH'|'HAPUS', peran_tim, nik }` (peran: CI_SPONSOR · CI_ADVOCATE · KETUA · ANGGOTA · AHLI_PENDUKUNG). Batas: sponsor 1 · advocate ≤ 1 · ketua 1 · anggota ≤ 20 · ahli ≤ 10; ukuran inti KETUA+ANGGOTA SS 1–3 · QCC 3–8 · QCP 3–10 → `E-IMP-003`. Nama & departemen dari `master_karyawan`. Audit `IMPLEMENTASI/UBAH_TIM`; gagal audit ⇒ insert/delete dibatalkan.
+- `POST /api/implementasi/{idea_code}/status` — body `{ ke, catatan, kendala?, lesson_learned?: { penyebab, uraian_kejadian, pelajaran, rekomendasi, link_dokumen? } }`. State machine (FR-IMP-002): `ANTRIAN → PERSIAPAN_PERSETUJUAN` (tim ada **atau** charter ada untuk QCC/QCP), `… → DIJALANKAN` (gerbang tim lengkap → `E-IMP-004`; QCC/QCP wajib keputusan presentasi terakhir `DISETUJUI` → `E-IMP-005`), `DIJALANKAN → SELESAI`, `→ DITUNDA` (wajib `kendala`), `→ DITUTUP` (wajib `catatan` + Lesson Learned lengkap → `E-IMP-002`; ide yang pernah `DIJALANKAN` ditandai `gagal = true`, BR-319); transisi lain → `E-IMP-001`. `catatan` wajib (BR-318). Efek: `status`, `antrean_sejak` saat kembali ke ANTRIAN, `tgl_mulai`/`tgl_selesai`, `gagal`; menulis `ide_riwayat_status` (append-only) + audit `IMPLEMENTASI/UBAH_STATUS` (jika gagal audit ⇒ status dipulihkan).
 
 ## 3. Format galat
 
@@ -119,4 +132,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN (FR-MK-002/004, E-MK-*), draft ideation (`ide_draft`, FR-IDE-003), papan implementasi & state machine transisi (`FR-IMP-001…005`), charter/presentasi/penilaian akhir (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+`POST /api/master/karyawan/unggah` + unduhan baris gagal + override PERAN (FR-MK-002/004, E-MK-*), draft ideation (`ide_draft`, FR-IDE-003), charter/presentasi/penilaian akhir (G3), poin & hadiah (G4), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.

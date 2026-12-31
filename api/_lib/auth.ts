@@ -168,6 +168,8 @@ const IZIN: Record<string, Peran[]> = {
   'pengaturan.ubah': ['KOMITE', 'ADMINISTRATOR'],
   'akses.kelola': ['ADMINISTRATOR'],
   'ide.nilai': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],
+  'implementasi.baca': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE', 'ADMINISTRATOR'],
+  'implementasi.kelola': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],
 }
 
 export function boleh(pengguna: PenggunaSesi, aksi: string): boolean {
