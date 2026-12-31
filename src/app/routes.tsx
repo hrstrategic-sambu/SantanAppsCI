@@ -10,6 +10,11 @@ import IdeSayaPage from '@/app/pages/IdeSayaPage'
 import PenilaianIdeationPage from '@/app/pages/PenilaianIdeationPage'
 import ImplementasiPage from '@/app/pages/ImplementasiPage'
 import CharterPage from '@/app/pages/CharterPage'
+import SesiPanelisPage from '@/app/pages/SesiPanelisPage'
+import PenilaianAkhirPage from '@/app/pages/PenilaianAkhirPage'
+import BeritaAcaraPage from '@/app/pages/BeritaAcaraPage'
+import LaporanHasilPage from '@/app/pages/LaporanHasilPage'
+import VerifikasiSavingPage from '@/app/pages/VerifikasiSavingPage'
 import PoinBukuPage from '@/app/pages/PoinBukuPage'
 import PoinKatalogPage from '@/app/pages/PoinKatalogPage'
 import PoinPenukaranPage from '@/app/pages/PoinPenukaranPage'
@@ -30,6 +35,11 @@ const RUTE_KHUSUS = new Set([
   '/ideation/penilaian',
   '/implementasi/kanban',
   '/charter/project-charter',
+  '/charter/presentasi',
+  '/charter/penilaian-akhir',
+  '/charter/berita-acara',
+  '/hasil/laporan',
+  '/hasil/verifikasi',
   '/poin/buku',
   '/poin/katalog',
   '/poin/penukaran',
@@ -60,6 +70,11 @@ export default function AppRoutes() {
           <Route path="/ideation/penilaian" element={<PenilaianIdeationPage />} />
           <Route path="/implementasi/kanban" element={<ImplementasiPage />} />
           <Route path="/charter/project-charter" element={<CharterPage />} />
+          <Route path="/charter/presentasi" element={<SesiPanelisPage />} />
+          <Route path="/charter/penilaian-akhir" element={<PenilaianAkhirPage />} />
+          <Route path="/charter/berita-acara" element={<BeritaAcaraPage />} />
+          <Route path="/hasil/laporan" element={<LaporanHasilPage />} />
+          <Route path="/hasil/verifikasi" element={<VerifikasiSavingPage />} />
           <Route path="/poin/buku" element={<PoinBukuPage />} />
           <Route path="/poin/katalog" element={<PoinKatalogPage />} />
           <Route path="/poin/penukaran" element={<PoinPenukaranPage />} />

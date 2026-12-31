@@ -255,4 +255,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), halaman `/rekap/kirim` (UI kirim POJS), UI `/charter/presentasi`, `/charter/penilaian-akhir`, `/charter/berita-acara`, `/hasil/laporan`, `/hasil/verifikasi`. Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), halaman `/rekap/kirim` (UI kirim POJS). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
