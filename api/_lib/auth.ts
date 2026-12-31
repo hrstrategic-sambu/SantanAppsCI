@@ -178,6 +178,7 @@ const IZIN: Record<string, Peran[]> = {
   'poin.kelola': ['KOMITE', 'ADMINISTRATOR'],
   'poin.koreksi': ['KOMITE'],
   'poin.hadiah.kelola': ['KOMITE', 'ADMINISTRATOR'],
+  'rekap.kelola': ['KOMITE', 'ADMINISTRATOR'],
 }
 
 export function boleh(pengguna: PenggunaSesi, aksi: string): boolean {

@@ -57,6 +57,10 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `POST` | `/api/poin/penukaran/status` | FR-POIN-007 (BR-609) | `api/poin/penukaran/status.ts` |
 | `GET`·`POST` | `/api/poin/tertinggal` | FR-POIN-008 (BR-611) | `api/poin/tertinggal.ts` |
 | `POST` | `/api/poin/terapkan` | FR-POIN-008 (BR-611) | `api/poin/terapkan.ts` |
+| `GET` | `/api/rekap` | FR-REK-003 (PR-801) | `api/rekap/index.ts` |
+| `POST` | `/api/rekap/hitung` | FR-REK-003 (PR-801) | `api/rekap/hitung.ts` |
+| `POST` | `/api/rekap/final` | BR-712 | `api/rekap/final.ts` |
+| `POST` | `/api/rekap/ekspor` | FR-REK-004 (PR-802) | `api/rekap/ekspor.ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -92,6 +96,7 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `poin.kelola` | KOMITE, ADMINISTRATOR |
 | `poin.koreksi` | KOMITE |
 | `poin.hadiah.kelola` | KOMITE, ADMINISTRATOR |
+| `rekap.kelola` | KOMITE, ADMINISTRATOR |
 
 Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 
@@ -152,6 +157,15 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET·POST /api/poin/tertinggal` — body/kueri `{ tahun? }`; izin `poin.koreksi` (KOMITE); balasan `{ tahun, kuota_ide, usulan:[{kunci, nik, nama, dept, tahap, kategori, peran, poin, sumber, keterangan, ide_id}], per_tahap, catatan }`.
 - `POST /api/poin/terapkan` — body `{ tahun?, pilih: string[] }`; server **menghitung ulang** usulan (angka klien tidak dipercaya), menyaring `pilih`, lalu menulis `buku_poin` jenis **MASUK** (`dicatat_oleh` = Komite) per 100 baris; audit `POIN/TERAPKAN_POIN` (jumlah, total poin, kunci, id mutasi); kegagalan audit ⇒ `E-AUDIT-001` + `id_mutasi` (baris append-only tidak dapat dihapus).
 
+### Rekap capaian CI & ekspor 16 kolom POJS (gelombang 5a)
+
+- `api/_lib/rekap.ts` — `KOLOM_EKSPOR_16` (urutan & judul persis BR-707), `hitungScore(formula_jenis, nilai, target, bobot)` (MIN_RASIO_CAP / RASIO_TANPA_CAP / NILAI_PER100_CAP; NILAI null ⇒ SCORE 0 — BR-703), `checksumRekap` (sha256 32 hex), `formatDataPendukung` (format D-03: `• <Judul> [<KATEGORI> - <FASE> (<progres>%)]` dipisah `; `, bisa ditambah `(saving terverifikasi Rp…)`), `progresDariStatus`, `susunEkspor` (matriks 16 kolom + validasi BR-708: kolom wajib & duplikat NIK dengan nama berbeda ⇒ `E-REK-001`).
+- `POST /api/rekap/hitung` — body `{ tahun? }`; izin `rekap.kelola` (KOMITE/ADMINISTRATOR). Membuat `rekap_proses` **DRAF** + `rekap_baris` untuk karyawan aktif per `(NIK, KODE KPI)`: `PERAN CI` dari `master_karyawan.peran_ci` (default `NON1`), KPI diambil dari `master_kpi` aktif untuk PERAN tsb.; **NILAI** dihitung hanya untuk `NON1-3` / `NON2-3` (= jumlah ide diajukan tahun siklus); KODE lain `NILAI = "-"` (null) & `SCORE = 0` (BR-703) karena data pengukuran (progres proyek, pelatihan, workshop, post-test) belum tersedia. `total_nilai` = Σ score per karyawan (0–1; `status_internal` (D-06) dihitung DB, tidak diekspor). `DATA PENDUKUNG` dari ide terkait (pengusul + tim, maks 10). Balasan `{ rekap_id, tahun_siklus, status: 'DRAF', jumlah_karyawan, jumlah_baris, checksum }`; audit `REKAP/HITUNG`.
+- `GET /api/rekap[?tahun=]` — daftar 20 proses terakhir tahun tsb.; `GET /api/rekap?rekap_id=…` — `proses` + `baris` (maks 5000, urut `urutan`);
+- `POST /api/rekap/final` — body `{ rekap_id }`: ubah ke **FINAL** (`difinalkan_oleh/pada`); menolak bila sudah ada FINAL lain di tahun yang sama (partial unique index DB). Audit `REKAP/FINAL` (gagal ⇒ status dikembalikan ke DRAF).
+- `POST /api/rekap/ekspor` — body `{ rekap_id?, tahun?, filter?: { unit?, divisi?, departemen? } }`: memilih rekap (FINAL diutamakan, lalu yang terbaru), menyaring baris sesuai filter, menyusun **16 kolom** tanpa kolom internal (BR-705), validasi `E-REK-001`, mencatat `ekspor_log` (`mode = UNDUH_EXCEL`, `nama_berkas = ekspor-pojs-<tahun>-<8 id>.xlsx`, `checksum`, `filter`, `oleh`) + audit `EKSPOR/EKSPOR_POJS`. Balasan memuat `header` + `rows` — berkas `.xlsx` dibentuk di klien (SheetJS) lalu diunduh.
+- Catatan: mesin penetapan `PERAN` CI otomatis (FR-REK-001/D-02, BR-702) dan kirim otomatis POJS (FR-REK-007, Go-Live) belum dibuat; `NILAI` non-ide membutuhkan data pengukuran (progres proyek, pelatihan, kehadiran workshop, post-test) yang alurnya belum dibangun.
+
 ## 3. Format galat
 
 ```json
@@ -200,4 +214,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin otomatis tahap HASIL (butuh nilai akhir), `GET /api/rekap`, `POST /api/rekap/ekspor` (16 kolom POJS), `POST /api/rekap/kirim` (Go-Live), layar `/poin/standar` (kelola parameter poin). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), layar `/poin/standar` + UI Rekap/Ekspor. Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
