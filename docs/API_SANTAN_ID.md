@@ -61,6 +61,8 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `POST` | `/api/rekap/hitung` | FR-REK-003 (PR-801) | `api/rekap/hitung.ts` |
 | `POST` | `/api/rekap/final` | BR-712 | `api/rekap/final.ts` |
 | `POST` | `/api/rekap/ekspor` | FR-REK-004 (PR-802) | `api/rekap/ekspor.ts` |
+| `GET`·`POST` | `/api/rekap/kirim` | FR-REK-007 (PR-803, Go-Live) | `api/rekap/kirim/index.ts` |
+| `POST` | `/api/rekap/kirim/status` | BR-713 | `api/rekap/kirim/status.ts` |
 | `GET`·`POST` | `/api/sesi` | FR-AKH-002 (PR-503) | `api/sesi/index.ts` |
 | `GET` | `/api/sesi/{id}` | FR-AKH-002 | `api/sesi/[id].ts` |
 | `POST` | `/api/sesi/{id}/status` | FR-AKH-002 (BR-407) | `api/sesi/[id]/status.ts` |
@@ -214,8 +216,17 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET /api/rekap[?tahun=]` — daftar 20 proses terakhir tahun tsb.; `GET /api/rekap?rekap_id=…` — `proses` + `baris` (maks 5000, urut `urutan`);
 - `POST /api/rekap/final` — body `{ rekap_id }`: ubah ke **FINAL** (`difinalkan_oleh/pada`); menolak bila sudah ada FINAL lain di tahun yang sama (partial unique index DB). Audit `REKAP/FINAL` (gagal ⇒ status dikembalikan ke DRAF).
 - `POST /api/rekap/ekspor` — body `{ rekap_id?, tahun?, filter?: { unit?, divisi?, departemen? } }`: memilih rekap (FINAL diutamakan, lalu yang terbaru), menyaring baris sesuai filter, menyusun **16 kolom** tanpa kolom internal (BR-705), validasi `E-REK-001`, mencatat `ekspor_log` (`mode = UNDUH_EXCEL`, `nama_berkas = ekspor-pojs-<tahun>-<8 id>.xlsx`, `checksum`, `filter`, `oleh`) + audit `EKSPOR/EKSPOR_POJS`. Balasan memuat `header` + `rows` — berkas `.xlsx` dibentuk di klien (SheetJS) lalu diunduh.
-- Klien web: `src/app/api/rekap.ts` (`hitungRekap`, `daftarRekap`, `ambilRekap`, `finalkanRekap`, `eksporPojs`) dipakai halaman `/rekap/capaian` (PR-801) dan `/rekap/ekspor` (PR-802 — berkas `.xlsx` dibentuk SheetJS di klien dari `header` + `rows`).
-- Catatan: mesin penetapan `PERAN` CI otomatis (FR-REK-001/D-02, BR-702) dan kirim otomatis POJS (FR-REK-007, Go-Live) belum dibuat; `NILAI` non-ide membutuhkan data pengukuran (progres proyek, pelatihan, kehadiran workshop, post-test) yang alurnya belum dibangun.
+- Klien web: `src/app/api/rekap.ts` (`hitungRekap`, `daftarRekap`, `ambilRekap`, `finalkanRekap`, `eksporPojs`, `daftarKirim`, `kirimPojs`, `ubahStatusKirim`) dipakai halaman `/rekap/capaian` (PR-801), `/rekap/ekspor` (PR-802 — berkas `.xlsx` dibentuk SheetJS di klien dari `header` + `rows`) dan `/rekap/kirim` (PR-803).
+- `GET /api/rekap/kirim?tahun=` — batch `kirim_pojs_batch` tahun tsb. (unit → versi terbaru dulu, maks 200) + `rekap_final` tahun tsb. (`id, status, jumlah_baris, checksum, difinalkan_pada`; null bila belum ada FINAL). Izin `rekap.kelola`.
+- `POST /api/rekap/kirim` — body `{ rekap_id?, tahun?, unit?, versi? }` (FR-REK-007, BR-712, PR-803). Rekap wajib **FINAL** (`rekap_id` non-FINAL atau belum ada FINAL → `E-VAL-001`). Baris rekap FINAL dikelompokkan per `UNIT USAHA` (semua unit, atau `unit` tertentu yang harus ada di rekap → detail `tersedia[]`). Validasi isi: `ID KARYAWAN`/`NAMA` wajib, duplikat NIK + nama beda → `E-REK-001`; `TARGET > 0` & `SCORE 0–10` (constraint `kirim_pojs_baris`). Per unit: `checksum` payload (sha256 32 hex); cari batch `(tahun, unit)`:
+  - **checksum sama dengan batch terakhir** (versi kosong) → **idempoten**: batch itu dipakai ulang; bila `BELUM_DIKIRIM` dikirim jadi `TERKIRIM`, bila sudah terkirim tidak ada perubahan (tanpa baris baru).
+  - **checksum berbeda** → batch baru `versi = terakhir + 1` (`BELUM_DIKIRIM`, `jumlah_baris`), insert `kirim_pojs_baris` (chunk 500: `urutan` lokal 1..n, `nik`, `nama`, `kode_kpi`, `nilai`, `bobot`, `target`, `score`, `data_pendukung`, `rekap_baris_id`) lalu dikirim.
+  - `versi` eksplisit: versi yang sudah ada & checksum beda → `E-VAL-001` (`checksum_tersimpan` vs `checksum_baru`); versi ≤ versi terakhir (belum ada) → `E-VAL-001` (`versi_terakhir`).
+  - "Kirim" = update batch → `TERKIRIM`, `percobaan + 1`, `dikirim_oleh/pada`, `status_diperbarui_oleh/pada` (constraint `kirim_pojs_batch_kirim_cek` & `_status_cek`).
+  - Setiap aksi kirim/baru dicatat `ekspor_log` mode `KIRIM_OTOMATIS` (`jumlah_baris`, `checksum`, `filter {unit, versi, baru}`, `oleh`). Audit `KIRIM_POJS/KIRIM` (entitas REKAP; gagal ⇒ batch baru + log dihapus & status batch lama dikembalikan). Balasan 200 `{ ok, rekap_id, tahun_siklus, unit_diproses, hasil: [{ unit_usaha, versi, status, jumlah_baris, checksum, baru, dikirim }] }`.
+  - **Belum ada**: pengiriman HTTP nyata ke POJS, retry/backoff otomatis, job terjadwal — `TERKIRIM` kini berarti antrean siap kirim (tabel + log + audit lengkap).
+- `POST /api/rekap/kirim/status` — body `{ batch_id, status: 'TERKIRIM' | 'DIVERIFIKASI' | 'REVISI' | 'DITOLAK', catatan? }` (BR-713). Batch wajib sudah pernah dikirim (`dikirim_oleh/pada` terisi; bila belum → `E-VAL-001`); mengisi `status_diperbarui_oleh/pada` + `catatan`. Perbaikan isi dilakukan di SANTAN lalu kirim ulang lewat `POST /api/rekap/kirim` (versi baru) — bukan edit di POJS. Audit `KIRIM_POJS/STATUS` (gagal ⇒ status lama dipulihkan). Izin `rekap.kelola`.
+- Catatan: mesin penetapan `PERAN` CI otomatis (FR-REK-001/D-02, BR-702) belum dibuat; `NILAI` non-ide membutuhkan data pengukuran (progres proyek, pelatihan, kehadiran workshop, post-test) yang alurnya belum dibangun. Kirim POJS sudah tercatat di `kirim_pojs_batch`/`kirim_pojs_baris` + `ekspor_log` — tinggal integrasi HTTP nyata ke POJS (retry/backoff, Go-Live).
 
 ## 3. Format galat
 
@@ -265,4 +276,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), halaman `/rekap/kirim` (UI kirim POJS). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), integrasi HTTP kirim POJS (pengiriman nyata + retry/backoff, PR-803 lanjutan), dashboard nyata (bukan dummy), dokumen/template (`dokumen`, FR-DOK-001) & notifikasi (FR-NOTIF-001). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.

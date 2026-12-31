@@ -89,3 +89,86 @@ export interface HasilEkspor {
 export function eksporPojs(p: { rekap_id?: string; tahun?: number; filter?: { unit?: string; divisi?: string; departemen?: string } }) {
   return panggilApi<HasilEkspor>('/api/rekap/ekspor', { method: 'POST', body: JSON.stringify(p) })
 }
+
+export interface RekapFinalRingkas {
+  id: string
+  status: string
+  jumlah_baris: number
+  checksum: string | null
+  difinalkan_pada: string | null
+}
+
+export interface BatchKirim {
+  id: string
+  tahun_siklus: number
+  unit_usaha: string
+  versi: number
+  checksum: string
+  status: string
+  jumlah_baris: number
+  percobaan: number
+  dikirim_oleh: string | null
+  dikirim_pada: string | null
+  status_diperbarui_oleh: string | null
+  status_diperbarui_pada: string | null
+  catatan: string | null
+}
+
+export interface HasilKirimUnit {
+  unit_usaha: string
+  versi: number
+  status: string
+  jumlah_baris: number
+  checksum: string
+  baru: boolean
+  dikirim: boolean
+}
+
+export const STATUS_KIRIM: Record<string, string> = {
+  BELUM_DIKIRIM: 'Belum dikirim',
+  TERKIRIM: 'Terkirim',
+  DIVERIFIKASI: 'Diverifikasi',
+  REVISI: 'Revisi',
+  DITOLAK: 'Ditolak',
+}
+
+export const KELAS_STATUS_KIRIM: Record<string, string> = {
+  BELUM_DIKIRIM: 'bg-[#ECEFF8] text-slate-600',
+  TERKIRIM: 'bg-[#FDF3E6] text-[#8A5A17]',
+  DIVERIFIKASI: 'bg-[#E6F4EE] text-[#1E5C3A]',
+  REVISI: 'bg-[#EAEFF9] text-[#1E3A6E]',
+  DITOLAK: 'bg-[#FBECE5] text-[#8A3B22]',
+}
+
+/** GET /api/rekap/kirim — batch kirim POJS per tahun + rekap FINAL tahun tsb. */
+export function daftarKirim(tahun?: number) {
+  return panggilApi<{ tahun: number; rekap_final: RekapFinalRingkas | null; baris: BatchKirim[] }>(
+    `/api/rekap/kirim${kueriString({ tahun })}`,
+  )
+}
+
+/** POST /api/rekap/kirim — kirim batch per Unit Usaha (idempoten BR-712). */
+export function kirimPojs(p: { rekap_id?: string; tahun?: number; unit?: string; versi?: number }) {
+  return panggilApi<{
+    ok: true
+    rekap_id: string
+    tahun_siklus: number
+    unit_diproses: number
+    hasil: HasilKirimUnit[]
+  }>('/api/rekap/kirim', { method: 'POST', body: JSON.stringify(p) })
+}
+
+/** POST /api/rekap/kirim/status — catat status verifikasi POJS (BR-713). */
+export function ubahStatusKirim(p: { batch_id: string; status: string; catatan?: string }) {
+  return panggilApi<{
+    ok: true
+    batch_id: string
+    dari: string
+    ke: string
+    unit_usaha: string
+    versi: number
+    tahun_siklus: number
+    catatan: string | null
+    status_diperbarui_pada: string
+  }>('/api/rekap/kirim/status', { method: 'POST', body: JSON.stringify(p) })
+}

@@ -88,6 +88,8 @@ Format sama dengan PA:
 
 - Kriteria Charter & Akhir (`pages/KriteriaPage.tsx` + `pages/kriteria/EditorKelompok.tsx`) — `/referensi/kriteria` (menu Referensi): tabel read-only 5 pilar charter (Σ bobot) + dua editor item penilaian akhir (SS 9 item / QCC-QCP 11 item DMAIC) — baris dinamis (urut, tahap/grup, kode, nama, bobot 0–1), penghitung `n/target` & Σ bobot live (hijau bila 1,00), tombol Tambah/Hapus/Simpan per kelompok → `POST /api/kriteria/akhir` (RPC atomik `simpan_kriteria_akhir`); non-KOMITE/ADMIN melihat mode baca.
 
+- Kirim ke POJS (`pages/RekapKirimPage.tsx` + `pages/rekap/KartuBatchKirim.tsx`) — `/rekap/kirim`: tahun siklus + indikator rekap FINAL (banner "finalisasi dulu" bila belum ada), form kirim (unit usaha dari 8 unit `unitUsaha.ts` atau semua unit di rekap FINAL, versi opsional) → `POST /api/rekap/kirim` → tabel hasil per unit (versi, badge `KELAS_STATUS_KIRIM`, jumlah baris, checksum, keterangan `batch baru`/`batch lama dikirim`/`sudah terkirim — idempoten`) + riwayat batch `KartuBatchKirim` (status, checksum, dikirim & status_diperbarui oleh+pada, catatan) dengan editor status verifikasi POJS (`TERKIRIM`/`DIVERIFIKASI`/`REVISI`/`DITOLAK` + catatan → `POST /api/rekap/kirim/status`); non-KOMITE/ADMIN mode baca.
+
 ## 8. Verifikasi cepat
 
 1. Grep pola warna terlarang `(purple|violet|fuchsia|pink|indigo|rose)-[0-9]|#5B3E86|#9E3B52|#5558B8|#6E56A8` pada `src/**` → **0 hasil** (kata “ungu/pink” hanya boleh muncul di komentar/dokumen, bukan kelas/hex).
