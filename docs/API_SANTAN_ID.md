@@ -68,6 +68,9 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `POST` | `/api/sesi/{id}/nilai` | FR-AKH-002 (BR-407) | `api/sesi/[id]/nilai.ts` |
 | `GET`·`POST` | `/api/penilaian-akhir/{idea_code}` | FR-AKH-001, FR-AKH-003 (PR-504/505) | `api/penilaian-akhir/[idea_code].ts` |
 | `GET`·`POST` | `/api/berita-acara/{sesi_id}` | FR-AKH-004 (BR-410) | `api/berita-acara/[sesi_id].ts` |
+| `GET`·`POST` | `/api/laporan/{idea_code}` | FR-HSL-001, FR-HSL-002 (PR-601) | `api/laporan/[idea_code].ts` |
+| `GET` | `/api/verifikasi` | FR-HSL-003 (PR-602) | `api/verifikasi/index.ts` |
+| `POST` | `/api/verifikasi/{idea_code}` | FR-HSL-003, FR-HSL-004 (PR-602) | `api/verifikasi/[idea_code].ts` |
 
 ### Alur `POST /api/auth/login` (FR-AUTH-001)
 1. `master_karyawan` dicari dari `id_karyawan` → tidak ada: `E-AUTH-001`.
@@ -104,6 +107,9 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `sesi.nilai` | PANELIS, KOMITE (+ verifikasi nama & 4 digit terakhir NIK panelis) |
 | `penilaian_akhir.kelola` | KOMITE |
 | `berita_acara.kelola` | KOMITE, ADMINISTRATOR |
+| `laporan.baca` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE, FINANCE, ADMINISTRATOR |
+| `laporan.kelola` | PIC_DEPARTEMEN, CI_ADVOCATE, KOMITE |
+| `saving.verifikasi` | KOMITE, FINANCE |
 | `poin.standar` | KOMITE, ADMINISTRATOR |
 | `poin.kelola` | KOMITE, ADMINISTRATOR |
 | `poin.koreksi` | KOMITE |
@@ -148,6 +154,14 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET /api/berita-acara/{sesi_id}` — `sesi` (dengan `ide`) + `panelis` + `nilai` + `rata` + `berita_acara` (bila ada). Izin `charter.baca`.
 - `POST /api/berita-acara/{sesi_id}` — body `{ hasil? }`. Satu berita acara per sesi (duplikat → `E-VAL-001`); `hasil` kosong disusun server: jenis sesi, ide, tanggal, jumlah panelis & hadir, rata-rata skor panelis, plus hasil resmi (presentasi charter terakhir atau `penilaian_akhir`). Nomor `BA/<tahun>/<8 id sesi>`. `path_storage` masih `null` — berkas PDF di bucket `santan-lampiran` belum dibuat server. Audit `BERITA_ACARA/BUAT` (gagal ⇒ dihapus). Izin `berita_acara.kelola`.
 - Catatan: mesin poin tahap `HASIL` (BR-605) masih menunggu integrasi usulan poin dengan `penilaian_akhir`; `master_kriteria_akhir` tetap kosong sampai item/bobot dimuat dari sheet E-SANTAN lewat `/referensi/kriteria` (FR-SET-004).
+
+### Laporan hasil & verifikasi saving (gelombang 3b-2) `api/_lib/laporan.ts`
+
+- `GET /api/laporan/{idea_code}` — `ide` + `penilaian_akhir` ringkas + `laporan_hasil` (atau null) + `saving` (komponen) + `realisasi` (target QCDSMPEI) + `siap_kirim` (nilai akhir ada **dan** proyek `SELESAI`, BR-501) + `boleh_ubah` (laporan belum ada atau berstatus `DRAF`/`KOREKSI`). Izin `laporan.baca`.
+- `POST /api/laporan/{idea_code}` — body `{ aksi: 'SIMPAN' | 'KIRIM', nomor_sop?, tanpa_saving?, biaya_implementasi?, biaya_rutin_tahun1?, saving?: [{ komponen, dasar_perhitungan, link_data?, klaim }], realisasi?: [{ aspek, target?, sebelum, sesudah, capaian }] }`. Tim hanya boleh mengubah laporan `DRAF`/`KOREKSI` (status lain → `E-VAL-001`). `saving`/`realisasi` bersifat **ganti seluruh** bila dikirim; bila tidak dikirim nilai lama dipertahankan. `realisasi`: aspek ∈ 8 QCDSMPEI, capaian ∈ `TERCAPAI`/`SEBAGIAN`/`BELUM`, aspek tak boleh ganda. `Gross Klaim = Σ klaim`, `Net Klaim = Gross − Biaya Implementasi − Biaya Rutin tahun 1` (BR-504, `hitungKlaim`). `KIRIM` syarat BR-503: `nomor_sop`; ≥ 1 realisasi dengan `sebelum` & `sesudah`; bila bukan `tanpa_saving` → ≥ 1 komponen dengan `link_data`; belum lengkap → `E-HSL-001` + `kurang[]`. Balasan `{ laporan_id, status, gross_klaim, net_klaim, jumlah_komponen, jumlah_realisasi }`. Audit `LAPORAN/SIMPAN|KIRIM` (gagal ⇒ laporan + rincian sebelumnya dipulihkan). Izin `laporan.kelola`.
+- `GET /api/verifikasi[?status=&ukuran=]` — antrean verifikasi (default `DIKIRIM`/`KOREKSI`/`TERVERIFIKASI`, terbaru `dikirim_pada` dulu) + `ide(idea_code, judul, kategori_project, status)`. Izin `saving.verifikasi` (KOMITE/FINANCE).
+- `POST /api/verifikasi/{idea_code}` — body `{ keputusan: 'TERVERIFIKASI' | 'KOREKSI', catatan?, komponen?: [{ id | no, nilai_terverifikasi, jenis: HARD|SOFT }] }`. Hanya laporan `DIKIRIM` yang dapat diverifikasi. `KOREKSI` wajib `catatan` → `E-HSL-002`. `TERVERIFIKASI` mewajibkan tiap komponen bernilai terverifikasi + jenis (belum lengkap → `E-VAL-001` + `salah[]`); menghitung `Gross Terverifikasi = Σ nilai_terverifikasi`, `Net Terverifikasi = Gross − biaya implementasi − biaya rutin` (BR-504) dan `jenis_saving` (BR-506: `NON_FINANSIAL` / `HARD` / `SOFT` / `CAMPURAN`). `KOREKSI` hanya mengubah status + catatan (+ verifikator & tanggal), nilai terverifikasi tidak dihitung. Laporan berstatus `TERVERIFIKASI` terkunci permanen. Audit `SAVING/VERIFIKASI` (gagal ⇒ laporan + komponen dipulihkan). Izin `saving.verifikasi`.
+- Catatan: BR-507 (hanya saving `TERVERIFIKASI` untuk laporan/dashboard/rekap) belum dipakai mesin mana pun karena dashboard masih dummy dan rekap belum membaca `laporan_hasil`; halaman UI `/hasil/laporan`, `/hasil/verifikasi`, `/charter/presentasi`, `/charter/penilaian-akhir`, `/charter/berita-acara` belum dibuat.
 
 ### Master karyawan — unggah (gelombang 2c)
 
@@ -241,4 +255,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), laporan hasil & saving + verifikasi saving (FR-HSL-001…005, G3), berkas PDF berita acara di `santan-lampiran`, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), halaman `/rekap/kirim` (UI kirim POJS), UI sesi panelis / penilaian akhir / berita acara. Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), halaman `/rekap/kirim` (UI kirim POJS), UI `/charter/presentasi`, `/charter/penilaian-akhir`, `/charter/berita-acara`, `/hasil/laporan`, `/hasil/verifikasi`. Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
