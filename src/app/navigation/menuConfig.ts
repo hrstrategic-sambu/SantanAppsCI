@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   Lightbulb,
   ListTodo,
+  Settings,
   Trophy,
 } from 'lucide-react'
 
@@ -26,6 +27,7 @@ export interface MenuAnak {
   labelKey: string
   to: string
   peran?: Peran[]
+  anak?: MenuAnak[]
 }
 
 export interface MenuUtama {
@@ -127,18 +129,6 @@ export const MENU_UTAMA: MenuUtama[] = [
     ],
   },
   {
-    id: 'master',
-    labelKey: 'nav.master',
-    icon: Database,
-    iconColor: '#43784E',
-    peran: ['ADMINISTRATOR', 'KOMITE'],
-    anak: [
-      { labelKey: 'nav.master.karyawan', to: '/master/karyawan' },
-      { labelKey: 'nav.master.kpi', to: '/master/kpi' },
-      { labelKey: 'nav.master.pelatihan', to: '/master/pelatihan' },
-    ],
-  },
-  {
     id: 'referensi',
     labelKey: 'nav.referensi',
     icon: BookOpen,
@@ -151,12 +141,37 @@ export const MENU_UTAMA: MenuUtama[] = [
     ],
   },
   {
-    id: 'audit',
-    labelKey: 'nav.audit',
-    to: '/audit-trail',
-    icon: History,
+    id: 'pengaturan',
+    labelKey: 'nav.pengaturan',
+    icon: Settings,
     iconColor: '#42628F',
     peran: ['KOMITE', 'ADMINISTRATOR'],
+    anak: [
+      {
+        labelKey: 'nav.master',
+        to: '/master',
+        anak: [
+          { labelKey: 'nav.master.karyawan', to: '/master/karyawan' },
+          { labelKey: 'nav.master.kpi', to: '/master/kpi' },
+          { labelKey: 'nav.master.pelatihan', to: '/master/pelatihan' },
+          { labelKey: 'nav.master.groupUnit', to: '/master/group-unit' },
+          { labelKey: 'nav.master.idProjectScore', to: '/master/id-project-score' },
+          { labelKey: 'nav.master.katalogHadiahPoint', to: '/master/katalog-hadiah-point' },
+        ],
+      },
+      {
+        labelKey: 'nav.pengaturan.pengguna',
+        to: '/pengaturan/pengguna',
+        anak: [
+          { labelKey: 'nav.pengaturan.pengguna.manajemen', to: '/pengaturan/pengguna/manajemen' },
+          { labelKey: 'nav.pengaturan.pengguna.akses', to: '/pengaturan/pengguna/akses' },
+          { labelKey: 'nav.pengaturan.pengguna.menu', to: '/pengaturan/pengguna/menu' },
+        ],
+      },
+      { labelKey: 'nav.pengaturan.syncData', to: '/pengaturan/sync-data' },
+      { labelKey: 'nav.pengaturan.arsip', to: '/pengaturan/arsip' },
+      { labelKey: 'nav.audit', to: '/audit-trail' },
+    ],
   },
 ]
 
@@ -171,7 +186,12 @@ export function menuTerlihat(peranDimiliki: Peran[], daftar: MenuUtama[] = MENU_
     .filter((m) => bolehAkses(peranDimiliki, m.peran))
     .map((m) => ({
       ...m,
-      anak: m.anak?.filter((a) => bolehAkses(peranDimiliki, a.peran)),
+      anak: m.anak
+        ?.filter((a) => bolehAkses(peranDimiliki, a.peran))
+        .map((a) => ({
+          ...a,
+          anak: a.anak?.filter((s) => bolehAkses(peranDimiliki, s.peran)),
+        })),
     }))
     .filter((m) => Boolean(m.to) || (m.anak ? m.anak.length > 0 : false))
 }
@@ -181,15 +201,23 @@ export function semuaRuteMenu(): { to: string; labelKey: string }[] {
   const hasil: { to: string; labelKey: string }[] = []
   for (const m of MENU_UTAMA) {
     if (m.to) hasil.push({ to: m.to, labelKey: m.labelKey })
-    for (const a of m.anak ?? []) hasil.push({ to: a.to, labelKey: a.labelKey })
+    for (const a of m.anak ?? []) {
+      hasil.push({ to: a.to, labelKey: a.labelKey })
+      for (const s of a.anak ?? []) hasil.push({ to: s.to, labelKey: s.labelKey })
+    }
   }
   return hasil
+}
+
+function pathCocok(pathname: string, item: MenuAnak): boolean {
+  if (pathname === item.to || pathname.startsWith(`${item.to}/`)) return true
+  return (item.anak ?? []).some((s) => pathCocok(pathname, s))
 }
 
 /** Sub-menu (pill bar) yang relevan untuk pathname aktif. */
 export function tabUntukPath(pathname: string, peranDimiliki: Peran[]): MenuAnak[] {
   const menu = menuTerlihat(peranDimiliki).find((m) =>
-    (m.anak ?? []).some((a) => pathname === a.to || pathname.startsWith(`${a.to}/`)),
+    (m.anak ?? []).some((a) => pathCocok(pathname, a)),
   )
   return menu?.anak ?? []
 }
