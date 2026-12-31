@@ -7,20 +7,41 @@ import { useLang } from '@/app/context/LangContext'
 import type { MenuAnak } from '@/app/navigation/menuConfig'
 
 const PALET_SUBMENU = [
-  { aktif: 'border-[#1E6091] bg-[#1E6091] text-white shadow-sm', nonaktif: 'border-[#C7DCEB] bg-[#F0F7FB] text-[#184E77] hover:bg-[#E1F0F8]' },
-  { aktif: 'border-[#248277] bg-[#248277] text-white shadow-sm', nonaktif: 'border-[#C2E0DC] bg-[#EEF7F6] text-[#1B6259] hover:bg-[#DDEFEB]' },
-  { aktif: 'border-[#B4652A] bg-[#B4652A] text-white shadow-sm', nonaktif: 'border-[#ECD3C0] bg-[#FDF5EE] text-[#8C4D1E] hover:bg-[#F9E9DB]' },
-  { aktif: 'border-[#3F7A4D] bg-[#3F7A4D] text-white shadow-sm', nonaktif: 'border-[#C6DFCB] bg-[#F1F8F3] text-[#2F5D3A] hover:bg-[#E2F0E5]' },
-  { aktif: 'border-[#3A5A8C] bg-[#3A5A8C] text-white shadow-sm', nonaktif: 'border-[#C9D6E8] bg-[#F2F6FB] text-[#2C456B] hover:bg-[#E4ECF6]' },
-]
-
-const PALET_SUBSUBMENU = [
-  { aktif: 'border-[#0F766E] bg-[#0F766E] text-white', nonaktif: 'border-[#B9E2DD] bg-[#E8F6F4] text-[#0F5D57] hover:bg-[#D5EFEA]' },
-  { aktif: 'border-[#1D4ED8] bg-[#1D4ED8] text-white', nonaktif: 'border-[#C5D6F8] bg-[#EDF3FE] text-[#1E3A8A] hover:bg-[#DCE8FD]' },
-  { aktif: 'border-[#B45309] bg-[#B45309] text-white', nonaktif: 'border-[#F2D5B3] bg-[#FEF4E7] text-[#92400E] hover:bg-[#FDE8CF]' },
-  { aktif: 'border-[#15803D] bg-[#15803D] text-white', nonaktif: 'border-[#BFE4CB] bg-[#ECF8F0] text-[#166534] hover:bg-[#D9F0E1]' },
-  { aktif: 'border-[#0369A1] bg-[#0369A1] text-white', nonaktif: 'border-[#BAE0F5] bg-[#EAF5FC] text-[#0C4A6E] hover:bg-[#D7ECF9]' },
-  { aktif: 'border-[#475569] bg-[#475569] text-white', nonaktif: 'border-[#CBD5E1] bg-[#F1F5F9] text-[#334155] hover:bg-[#E2E8F0]' },
+  {
+    aktif: 'border-[#1E6091] bg-[#1E6091] text-white shadow-sm',
+    nonaktif: 'border-[#B9D3E6] bg-[#F0F7FB] text-[#184E77] hover:border-[#8BB6D6] hover:bg-[#D2E6F4]',
+    subWadah: 'border-[#CBE0EE] bg-[#F5FAFD]',
+    subAktif: 'border-[#3B7CAD] bg-[#3B7CAD] text-white',
+    subNonaktif: 'border-[#CBE0EE] bg-[#E8F3FA] text-[#1E5680] hover:bg-[#CFE5F5]',
+  },
+  {
+    aktif: 'border-[#248277] bg-[#248277] text-white shadow-sm',
+    nonaktif: 'border-[#B3D8D3] bg-[#EEF7F6] text-[#1B6259] hover:border-[#80C0B8] hover:bg-[#CBE7E2]',
+    subWadah: 'border-[#C6E2DE] bg-[#F4FAF9]',
+    subAktif: 'border-[#3B9A8E] bg-[#3B9A8E] text-white',
+    subNonaktif: 'border-[#C6E2DE] bg-[#E5F4F1] text-[#1F6A61] hover:bg-[#CAEAE4]',
+  },
+  {
+    aktif: 'border-[#B4652A] bg-[#B4652A] text-white shadow-sm',
+    nonaktif: 'border-[#E6C7B0] bg-[#FDF5EE] text-[#8C4D1E] hover:border-[#D49F78] hover:bg-[#F4DDC8]',
+    subWadah: 'border-[#EED7C4] bg-[#FEF9F4]',
+    subAktif: 'border-[#C97E46] bg-[#C97E46] text-white',
+    subNonaktif: 'border-[#EED7C4] bg-[#FBF0E4] text-[#8C4D1E] hover:bg-[#F4DFC9]',
+  },
+  {
+    aktif: 'border-[#3F7A4D] bg-[#3F7A4D] text-white shadow-sm',
+    nonaktif: 'border-[#B7D7BF] bg-[#F1F8F3] text-[#2F5D3A] hover:border-[#89BE95] hover:bg-[#D2E9D7]',
+    subWadah: 'border-[#C8E1CE] bg-[#F5FBF6]',
+    subAktif: 'border-[#579365] bg-[#579365] text-white',
+    subNonaktif: 'border-[#C8E1CE] bg-[#E7F4EA] text-[#2F5D3A] hover:bg-[#CEE7D4]',
+  },
+  {
+    aktif: 'border-[#3A5A8C] bg-[#3A5A8C] text-white shadow-sm',
+    nonaktif: 'border-[#BBCBE2] bg-[#F2F6FB] text-[#2C456B] hover:border-[#8EA9D0] hover:bg-[#D5E2F2]',
+    subWadah: 'border-[#CCD8EA] bg-[#F6F9FD]',
+    subAktif: 'border-[#5273A6] bg-[#5273A6] text-white',
+    subNonaktif: 'border-[#CCD8EA] bg-[#E9F0F9] text-[#2C456B] hover:bg-[#D3E1F2]',
+  },
 ]
 
 /**
@@ -89,22 +110,25 @@ export default function ModuleTabBar({ tabs }: { tabs: MenuAnak[] }) {
             <AnimatePresence initial={false}>
               {sedangTerbuka && (
                 <motion.div
-                  initial={{ opacity: 0, x: -8, scale: 0.96 }}
+                  layout
+                  initial={{ opacity: 0, x: -10, scale: 0.94 }}
                   animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, x: -8, scale: 0.96 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex flex-wrap items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/90 px-2 py-1 shadow-sm"
+                  exit={{ opacity: 0, x: -10, scale: 0.94 }}
+                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  className={cn(
+                    'flex flex-wrap items-center gap-1 rounded-full border px-1.5 py-0.5 shadow-sm',
+                    warna.subWadah,
+                  )}
                 >
-                  {(tab.anak ?? []).map((sub, j) => {
-                    const warnaSub = PALET_SUBSUBMENU[j % PALET_SUBSUBMENU.length]
+                  {(tab.anak ?? []).map((sub) => {
                     return (
                       <NavLink
                         key={sub.to}
                         to={sub.to}
                         className={({ isActive }) =>
                           cn(
-                            'whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-semibold transition-all',
-                            isActive ? warnaSub.aktif : warnaSub.nonaktif,
+                            'whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[9px] font-semibold transition-all duration-200',
+                            isActive ? warna.subAktif : warna.subNonaktif,
                           )
                         }
                       >

@@ -50,10 +50,10 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
         const buka = terbuka === m.id;
         const warna = m.iconColor ?? "#254881";
         const kelas = cn(
-          "group relative flex h-14 items-center gap-1 whitespace-nowrap px-1 text-xs transition-colors xl:gap-2 xl:px-2 xl:text-[13px] 2xl:px-3",
+          "group relative flex h-14 items-center gap-1 whitespace-nowrap rounded-xl px-1.5 text-xs transition-all duration-200 xl:gap-2 xl:px-2.5 xl:text-[13px] 2xl:px-3",
           aktif || buka
-            ? "font-bold text-[#17294f]"
-            : "font-medium text-slate-600 hover:text-slate-950",
+            ? "bg-[#E8EEF7] font-bold text-[#17294f]"
+            : "font-medium text-slate-600 hover:bg-[#E8EEF7] hover:text-[#17294f]",
         );
         const isi = (
           <>
@@ -126,8 +126,10 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
                     onClick={() => setTerbuka(null)}
                     className={({ isActive }) =>
                       cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
-                        isActive ? "bg-[#1A284F] text-white" : "text-slate-700 hover:bg-slate-50",
+                        "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-150",
+                        isActive
+                          ? "bg-[#1A284F] text-white"
+                          : "text-slate-700 hover:bg-[#E5EDF8] hover:text-[#17294f]",
                       )
                     }
                   >
