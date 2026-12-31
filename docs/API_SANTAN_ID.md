@@ -164,6 +164,7 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET /api/rekap[?tahun=]` — daftar 20 proses terakhir tahun tsb.; `GET /api/rekap?rekap_id=…` — `proses` + `baris` (maks 5000, urut `urutan`);
 - `POST /api/rekap/final` — body `{ rekap_id }`: ubah ke **FINAL** (`difinalkan_oleh/pada`); menolak bila sudah ada FINAL lain di tahun yang sama (partial unique index DB). Audit `REKAP/FINAL` (gagal ⇒ status dikembalikan ke DRAF).
 - `POST /api/rekap/ekspor` — body `{ rekap_id?, tahun?, filter?: { unit?, divisi?, departemen? } }`: memilih rekap (FINAL diutamakan, lalu yang terbaru), menyaring baris sesuai filter, menyusun **16 kolom** tanpa kolom internal (BR-705), validasi `E-REK-001`, mencatat `ekspor_log` (`mode = UNDUH_EXCEL`, `nama_berkas = ekspor-pojs-<tahun>-<8 id>.xlsx`, `checksum`, `filter`, `oleh`) + audit `EKSPOR/EKSPOR_POJS`. Balasan memuat `header` + `rows` — berkas `.xlsx` dibentuk di klien (SheetJS) lalu diunduh.
+- Klien web: `src/app/api/rekap.ts` (`hitungRekap`, `daftarRekap`, `ambilRekap`, `finalkanRekap`, `eksporPojs`) dipakai halaman `/rekap/capaian` (PR-801) dan `/rekap/ekspor` (PR-802 — berkas `.xlsx` dibentuk SheetJS di klien dari `header` + `rows`).
 - Catatan: mesin penetapan `PERAN` CI otomatis (FR-REK-001/D-02, BR-702) dan kirim otomatis POJS (FR-REK-007, Go-Live) belum dibuat; `NILAI` non-ide membutuhkan data pengukuran (progres proyek, pelatihan, kehadiran workshop, post-test) yang alurnya belum dibangun.
 
 ## 3. Format galat
@@ -214,4 +215,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), layar `/poin/standar` + UI Rekap/Ekspor. Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), sesi panelis & penilaian akhir (FR-AKH-001…004), berita acara, laporan hasil & saving (G3), poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), kirim otomatis POJS (FR-REK-007, Go-Live), layar `/poin/standar` + halaman `/rekap/kirim` (UI kirim POJS). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
