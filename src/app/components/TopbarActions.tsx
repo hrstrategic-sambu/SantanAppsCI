@@ -3,6 +3,7 @@ import { Bell, ChevronDown, KeyRound, LogOut, User } from 'lucide-react'
 import { cn } from '@/app/utils/cn'
 import { useLang } from '@/app/context/LangContext'
 import type { SesiDemo } from '@/app/auth/session'
+import ModalGantiPassword from '@/app/components/ModalGantiPassword'
 
 function inisial(nama: string): string {
   const bagian = nama.trim().split(/\s+/).filter(Boolean)
@@ -14,6 +15,7 @@ function inisial(nama: string): string {
 export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLogout: () => void }) {
   const { lang, setLang, t } = useLang()
   const [profilTerbuka, setProfilTerbuka] = useState(false)
+  const [modalGantiPw, setModalGantiPw] = useState(false)
   const profilRef = useRef<HTMLDivElement>(null)
   const jumlahNotif = 2
 
@@ -108,7 +110,10 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
               <button
                 type="button"
                 role="menuitem"
-                onClick={() => setProfilTerbuka(false)}
+                onClick={() => {
+                  setProfilTerbuka(false)
+                  setModalGantiPw(true)
+                }}
                 className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-[#F4F6FC]"
               >
                 <KeyRound className="h-4 w-4 text-[#6366F1]" />
@@ -150,6 +155,14 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
           )}
         />
       </button>
+
+      {modalGantiPw && (
+        <ModalGantiPassword
+          sesi={sesi}
+          onClose={() => setModalGantiPw(false)}
+          onBerhasilLogout={onLogout}
+        />
+      )}
     </div>
   )
 }
