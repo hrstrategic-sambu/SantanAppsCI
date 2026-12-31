@@ -5,7 +5,7 @@ export type Lang = 'id' | 'en'
 type EntriKamus = { id: string; en: string }
 
 const KAMUS: Record<string, EntriKamus> = {
-  'app.tagline': { id: 'SANTAN — CONTINUOUS IMPROVEMENT', en: 'SANTAN — CONTINUOUS IMPROVEMENT' },
+  'app.tagline': { id: 'SANTAN - PORTAL IDE DAN INOVASI', en: 'SANTAN - PORTAL IDE DAN INOVASI' },
   'nav.dashboard': { id: 'Dashboard', en: 'Dashboard' },
   'nav.ideation': { id: 'Ideation', en: 'Ideation' },
   'nav.implementasi': { id: 'Implementasi', en: 'Implementation' },
