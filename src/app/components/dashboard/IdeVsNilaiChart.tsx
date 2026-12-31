@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { IDE_PER_BULAN } from '@/app/data/demoDashboard'
+import { IDE_PER_BULAN, type SeriBulanan } from '@/app/data/demoDashboard'
 
 const GAYA_TOOLTIP = {
   borderRadius: 12,
@@ -19,11 +19,11 @@ const GAYA_TOOLTIP = {
 }
 
 /** Ide masuk vs dinilai PIC vs rekomendasi (≥ 80) per bulan — seri QCDSMPEI warna 1–3. */
-export default function IdeVsNilaiChart() {
+export default function IdeVsNilaiChart({ data = IDE_PER_BULAN }: { data?: SeriBulanan[] }) {
   return (
     <div className="h-72 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={IDE_PER_BULAN} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E8ECF5" vertical={false} />
           <XAxis dataKey="bulan" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
           <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />

@@ -180,6 +180,7 @@ const IZIN: Record<string, Peran[]> = {
   'penilaian_akhir.kelola': ['KOMITE'],
   'kriteria.baca': ['KOMITE', 'ADMINISTRATOR', 'CI_ADVOCATE', 'PANELIS'],
   'kriteria.kelola': ['KOMITE', 'ADMINISTRATOR'],
+  'dashboard.baca': ['KARYAWAN', 'PIC_DEPARTEMEN', 'CI_ADVOCATE', 'PANELIS', 'KOMITE', 'FINANCE', 'ADMINISTRATOR'],
   'berita_acara.kelola': ['KOMITE', 'ADMINISTRATOR'],
   'laporan.baca': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE', 'FINANCE', 'ADMINISTRATOR'],
   'laporan.kelola': ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],

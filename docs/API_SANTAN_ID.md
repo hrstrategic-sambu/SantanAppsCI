@@ -63,6 +63,7 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `POST` | `/api/rekap/ekspor` | FR-REK-004 (PR-802) | `api/rekap/ekspor.ts` |
 | `GET`·`POST` | `/api/rekap/kirim` | FR-REK-007 (PR-803, Go-Live) | `api/rekap/kirim/index.ts` |
 | `POST` | `/api/rekap/kirim/status` | BR-713 | `api/rekap/kirim/status.ts` |
+| `GET` | `/api/dashboard` | FR-108, FR-801 | `api/dashboard/index.ts` |
 | `GET`·`POST` | `/api/sesi` | FR-AKH-002 (PR-503) | `api/sesi/index.ts` |
 | `GET` | `/api/sesi/{id}` | FR-AKH-002 | `api/sesi/[id].ts` |
 | `POST` | `/api/sesi/{id}/status` | FR-AKH-002 (BR-407) | `api/sesi/[id]/status.ts` |
@@ -121,6 +122,7 @@ Lokal: `vercel dev` (membaca `.env.local`). Deploy: Project Settings → Environ
 | `poin.koreksi` | KOMITE |
 | `poin.hadiah.kelola` | KOMITE, ADMINISTRATOR |
 | `rekap.kelola` | KOMITE, ADMINISTRATOR |
+| `dashboard.baca` | semua peran (KARYAWAN, PIC_DEPARTEMEN, CI_ADVOCATE, PANELIS, KOMITE, FINANCE, ADMINISTRATOR) |
 
 Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 
@@ -174,6 +176,19 @@ Aksi yang tidak terdaftar **selalu ditolak** (default deny, BR-106).
 - `GET /api/verifikasi[?status=&ukuran=]` — antrean verifikasi (default `DIKIRIM`/`KOREKSI`/`TERVERIFIKASI`, terbaru `dikirim_pada` dulu) + `ide(idea_code, judul, kategori_project, status)`. Izin `saving.verifikasi` (KOMITE/FINANCE).
 - `POST /api/verifikasi/{idea_code}` — body `{ keputusan: 'TERVERIFIKASI' | 'KOREKSI', catatan?, komponen?: [{ id | no, nilai_terverifikasi, jenis: HARD|SOFT }] }`. Hanya laporan `DIKIRIM` yang dapat diverifikasi. `KOREKSI` wajib `catatan` → `E-HSL-002`. `TERVERIFIKASI` mewajibkan tiap komponen bernilai terverifikasi + jenis (belum lengkap → `E-VAL-001` + `salah[]`); menghitung `Gross Terverifikasi = Σ nilai_terverifikasi`, `Net Terverifikasi = Gross − biaya implementasi − biaya rutin` (BR-504) dan `jenis_saving` (BR-506: `NON_FINANSIAL` / `HARD` / `SOFT` / `CAMPURAN`). `KOREKSI` hanya mengubah status + catatan (+ verifikator & tanggal), nilai terverifikasi tidak dihitung. Laporan berstatus `TERVERIFIKASI` terkunci permanen. Audit `SAVING/VERIFIKASI` (gagal ⇒ laporan + komponen dipulihkan). Izin `saving.verifikasi`.
 - Catatan: BR-507 (hanya saving `TERVERIFIKASI` untuk laporan/dashboard/rekap) belum dipakai mesin mana pun karena dashboard masih dummy dan rekap belum membaca `laporan_hasil`; halaman UI `/hasil/laporan`, `/hasil/verifikasi`, `/charter/presentasi`, `/charter/penilaian-akhir`, `/charter/berita-acara` belum dibuat.
+
+### Dashboard (gelombang 33) — `api/dashboard`
+
+- `GET /api/dashboard?tahun=` — FR-108 / FR-801: agregasi nyata untuk Dashboard (menggantikan data dummy). Mengumpulkan `ide` (tahun siklus), `ide_penilaian`, `laporan_hasil` **status TERVERIFIKASI saja** (BR-507), `penilaian_akhir`, `master_karyawan` aktif, `buku_poin` tahun tsb lalu menghitung:
+  - `ringkasan`: `total_ide`, `direkomendasikan` (`status_rekomendasi = DIREKOMENDASIKAN`), `proyek_dijalankan` (`status = DIJALANKAN`), `proyek_selesai` (`SELESAI`), `saving_terverifikasi` (Σ `net_terverifikasi` laporan TERVERIFIKASI milik ide tahun tsb, rupiah), `partisipasi` (pengaju ide unik ÷ karyawan aktif × 100), `karyawan_aktif`.
+  - `ide_per_bulan` (12 bulan: `masuk` dari `ide.dibuat_pada`, `dinilai` & `rekomendasi` dari `ide_penilaian.tanggal_dinilai`).
+  - `status_proyek`: `dijalankan`, `persiapan`, `ditunda`, `menunggu_penilaian_akhir` (`SELESAI` tanpa `penilaian_akhir`), `selesai` (`SELESAI` dengan `penilaian_akhir`), `ditutup`.
+  - `aging`: antrean `status = ANTRIAN` dengan `antrean_sejak` → `b0_3` (≤ 91 hari), `b3_6` (92–183), `b6_plus` (> 183) — BR-317.
+  - `saving_per_unit`: Σ `net_terverifikasi` per `ide.unit_usaha` (hanya TERVERIFIKASI).
+  - `peringkat_unit`: per unit — jumlah ide, Σ `buku_poin` (dipetakan nik→unit via master), `partisipasi` (pengaju unik ÷ karyawan aktif unit × 100), urut partisipasi → poin → ide.
+  - `catatan[]`: pesan bila belum ada ide/saving, plus pengingat bahwa **target saving per unit belum ada di master** (grafik menampilkan aktual terverifikasi saja).
+  - Izin `dashboard.baca` (semua peran). Tanpa data pribadi — hanya agregat per unit/bulan.
+- Klien web: `src/app/api/dashboard.ts` (`ambilDashboard(tahun)`); komponen grafik `IdeVsNilaiChart`, `StatusProyekDonut`, `SavingPerUnitChart`, `AgingFunnel`, `LeaderboardUnit` kini menerima prop `data?` (default data dummy `demoDashboard.ts` agar pratinjau statis tetap hidup). `DashboardPage` memuat `/api/dashboard` per tahun siklus, badge hijau `DATA /api · tahun X` bila tersambung, badge amber `DATA DUMMY` + banner saat `/api` offline.
 
 ### Master karyawan — unggah (gelombang 2c)
 
@@ -276,4 +291,4 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
-Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), integrasi HTTP kirim POJS (pengiriman nyata + retry/backoff, PR-803 lanjutan), dashboard nyata (bukan dummy), dokumen/template (`dokumen`, FR-DOK-001) & notifikasi (FR-NOTIF-001). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), integrasi HTTP kirim POJS (pengiriman nyata + retry/backoff, PR-803 lanjutan), dokumen/template (`dokumen`, FR-DOK-001) & notifikasi (FR-NOTIF-001). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.

@@ -1,13 +1,16 @@
-import { PERINGKAT_UNIT } from '@/app/data/demoDashboard'
+import { PERINGKAT_UNIT, type BarisPeringkat } from '@/app/data/demoDashboard'
 import { cariUnitUsaha } from '@/app/data/unitUsaha'
 
 const AKSEN = ['#2F5597', '#248277', '#2378A6', '#C07A28', '#C76332', '#5B8731', '#EA9942', '#475569']
 
 /** Peringkat partisipasi CI per unit usaha (FR-108 lanjutan). */
-export default function LeaderboardUnit() {
+export default function LeaderboardUnit({ data = PERINGKAT_UNIT }: { data?: BarisPeringkat[] }) {
+  if (data.length === 0) {
+    return <p className="text-[11px] text-slate-500">Belum ada ide atau poin pada tahun siklus ini.</p>
+  }
   return (
     <ol className="space-y-2.5">
-      {PERINGKAT_UNIT.map((b, i) => {
+      {data.map((b, i) => {
         const unit = cariUnitUsaha(b.unit)
         const warna = AKSEN[i % AKSEN.length]
         return (
