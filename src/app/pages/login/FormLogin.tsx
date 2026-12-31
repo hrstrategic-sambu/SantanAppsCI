@@ -1,45 +1,77 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { motion } from 'motion/react'
-import { ArrowLeft, Building2, Eye, EyeOff, LogIn, ShieldCheck } from 'lucide-react'
-import { useLang } from '@/app/context/LangContext'
+import { ArrowLeft, Building2, Eye, EyeOff, Lock, LogIn } from 'lucide-react'
 import { cn } from '@/app/utils/cn'
 import type { UnitUsaha } from '@/app/data/unitUsaha'
-import { PERAN_DEMO, pinSesuaiDemo, simpanSesi } from '@/app/auth/session'
+import { PERAN_DEMO, simpanSesi, verifikasiLoginDemo } from '@/app/auth/session'
 import { loginServer } from '@/app/auth/api'
+import LupaPasswordTooltip from '@/app/pages/login/LupaPasswordTooltip'
 
-/** Langkah 2 login (format PA): kartu form `max-w-[420px] bg-white/80 backdrop-blur-md rounded-2xl`. */
-export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKembali: () => void }) {
-  const { t } = useLang()
+interface Props {
+  unit: UnitUsaha
+  initialId?: string
+  tampilkanTagPasswordBaru?: boolean
+  onTagDikonsumsi?: () => void
+  onKembali: () => void
+  onWajibGantiPassword: (info: { idKaryawan: string; nama: string; modeOffline: boolean }) => void
+}
+
+/** Langkah 2 login: kartu form autentikasi ID Karyawan + Password. */
+export default function FormLogin({
+  unit,
+  initialId = '',
+  tampilkanTagPasswordBaru = false,
+  onTagDikonsumsi,
+  onKembali,
+  onWajibGantiPassword,
+}: Props) {
   const navigate = useNavigate()
-  const [idKaryawan, setIdKaryawan] = useState('')
-  const [pin, setPin] = useState('')
-  const [lihatPin, setLihatPin] = useState(false)
+  const [idKaryawan, setIdKaryawan] = useState(initialId)
+  const [password, setPassword] = useState('')
+  const [lihatPassword, setLihatPassword] = useState(false)
   const [galat, setGalat] = useState('')
   const [memproses, setMemproses] = useState(false)
+  const [tampilTag, setTampilTag] = useState(tampilkanTagPasswordBaru)
+
+  useEffect(() => {
+    if (tampilkanTagPasswordBaru) {
+      setTampilTag(true)
+      onTagDikonsumsi?.()
+    }
+  }, [tampilkanTagPasswordBaru, onTagDikonsumsi])
+
+  const bisaSubmit = idKaryawan.trim().length > 0 && password.length > 0 && !memproses
 
   const kirim = async (e: FormEvent) => {
     e.preventDefault()
     const id = idKaryawan.trim()
-    if (id.length < 4) {
-      setGalat(t('login.errId'))
-      return
-    }
-    if (pin.length !== 4) {
-      setGalat(t('login.errPin'))
+    if (!id || !password) {
       return
     }
 
+    setGalat('')
     setMemproses(true)
-    // Server /api/auth/login (FR-AUTH-001). Bila /api tidak tersedia (preview statis) → mode demo lokal.
-    const hasil = await loginServer(id, pin)
+    const hasil = await loginServer(id, password)
+
     if (hasil.ok) {
       const p = hasil.data.pengguna
+      if (hasil.data.wajib_ganti_password) {
+        setMemproses(false)
+        onWajibGantiPassword({ idKaryawan: p.id_karyawan, nama: p.nama, modeOffline: false })
+        return
+      }
       simpanSesi({ idKaryawan: p.id_karyawan, nama: p.nama, unit: p.unit_usaha, peran: p.peran })
     } else if (hasil.offline) {
-      if (!pinSesuaiDemo(id, pin)) {
+      const demo = verifikasiLoginDemo(id, password)
+      if (!demo.cocok) {
         setMemproses(false)
-        setGalat(t('login.errPin'))
+        setGalat('ID Karyawan atau Password tidak sesuai.')
+        return
+      }
+      if (demo.wajibGanti) {
+        setMemproses(false)
+        onWajibGantiPassword({ idKaryawan: id, nama: id, modeOffline: true })
         return
       }
       simpanSesi({ idKaryawan: id, nama: id, unit: unit.unit, peran: PERAN_DEMO })
@@ -48,6 +80,8 @@ export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKemb
       setGalat(hasil.pesan)
       return
     }
+
+    setTampilTag(false)
     navigate('/dashboard', { replace: true })
   }
 
@@ -58,26 +92,31 @@ export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKemb
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: -16, scale: 0.97 }}
       transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full max-w-[420px] rounded-2xl border border-white/80 bg-white/80 px-8 py-8 shadow-xl backdrop-blur-md"
+      className="w-full max-w-[420px] rounded-2xl border border-white/80 bg-white/95 px-7 py-7 shadow-xl backdrop-blur-md"
     >
-      <div className="mb-6 flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1A284F] text-white">
+      <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-4">
+        <button
+          type="button"
+          onClick={onKembali}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-[#1A284F]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Ganti Perusahaan
+        </button>
+        <div className="flex items-center gap-2">
           {unit.logo ? (
-            <img src={unit.logo} alt={unit.kode} className="h-8 w-8 object-contain" />
+            <img src={unit.logo} alt={unit.kode} className="h-6 w-6 object-contain" />
           ) : (
-            <Building2 className="h-5 w-5" />
+            <Building2 className="h-5 w-5 text-[#1A284F]" />
           )}
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-[#1A284F]">{unit.unit}</p>
-          <p className="truncate text-[11px] text-gray-500">{unit.namaLengkap}</p>
+          <span className="text-xs font-bold text-[#1A284F]">{unit.kode}</span>
         </div>
       </div>
 
       <form onSubmit={kirim} className="space-y-4">
         <div>
-          <label htmlFor="id-karyawan" className="mb-1.5 block text-sm font-medium text-slate-700">
-            {t('login.idKaryawan')}
+          <label htmlFor="id-karyawan" className="mb-1.5 block text-sm font-semibold text-slate-700">
+            ID Karyawan
           </label>
           <input
             id="id-karyawan"
@@ -88,44 +127,50 @@ export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKemb
               setIdKaryawan(e.target.value)
               setGalat('')
             }}
-            placeholder="mis. 20180123"
-            className="w-full rounded-xl border border-transparent bg-[#f3f3f5] px-4 py-3 text-sm text-slate-800 outline-none transition-colors focus:border-[#1A284F] focus:bg-white"
+            placeholder="Masukkan ID Karyawan Anda"
+            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition-colors focus:border-[#1A284F]"
           />
         </div>
 
         <div>
-          <label htmlFor="pin" className="mb-1.5 block text-sm font-medium text-slate-700">
-            {t('login.pin')}
-          </label>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="password" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700">
+              <Lock className="h-3.5 w-3.5 text-slate-500" />
+              Password
+            </label>
+            <LupaPasswordTooltip />
+          </div>
           <div className="relative">
             <input
-              id="pin"
-              name="pin"
-              type={lihatPin ? 'text' : 'password'}
-              inputMode="numeric"
-              maxLength={4}
+              id="password"
+              name="password"
+              type={lihatPassword ? 'text' : 'password'}
               autoComplete="current-password"
-              value={pin}
+              value={password}
               onChange={(e) => {
-                setPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                setPassword(e.target.value)
                 setGalat('')
               }}
-              placeholder="••••"
-              className="w-full rounded-xl border border-transparent bg-[#f3f3f5] px-4 py-3 pr-11 text-sm tracking-[0.4em] text-slate-800 outline-none transition-colors focus:border-[#1A284F] focus:bg-white"
+              placeholder="Masukkan Password Anda"
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 pr-11 text-sm text-slate-800 outline-none transition-colors focus:border-[#1A284F]"
             />
             <button
               type="button"
-              onClick={() => setLihatPin((v) => !v)}
-              aria-label={lihatPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+              onClick={() => setLihatPassword((v) => !v)}
+              aria-label={lihatPassword ? 'Sembunyikan Password' : 'Tampilkan Password'}
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-[#1A284F]"
             >
-              {lihatPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {lihatPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
-          <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-gray-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#248277]" />
-            {t('login.hintPin')}
-          </p>
+
+          {tampilTag && (
+            <div className="mt-2.5">
+              <span className="inline-block rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-800">
+                Gunakan password baru Anda
+              </span>
+            </div>
+          )}
         </div>
 
         {galat && (
@@ -136,34 +181,15 @@ export default function FormLogin({ unit, onKembali }: { unit: UnitUsaha; onKemb
 
         <button
           type="submit"
-          disabled={memproses}
+          disabled={!bisaSubmit}
           className={cn(
-            'flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#1A284F] py-3 text-sm font-semibold text-white transition-colors',
-            memproses ? 'cursor-not-allowed opacity-60' : 'hover:bg-[#131d3b]',
+            'flex w-full items-center justify-center gap-2.5 rounded-xl py-3 text-sm font-semibold text-white transition-colors',
+            bisaSubmit ? 'bg-[#1A284F] hover:bg-[#131d3b]' : 'cursor-not-allowed bg-[#8A94A8]',
           )}
         >
           <LogIn className="h-4 w-4" />
-          {t('login.masuk')}
+          Login
         </button>
-
-        <button
-          type="button"
-          onClick={onKembali}
-          className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold text-slate-500 transition-colors hover:text-[#1A284F]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          {t('login.kembali')}
-        </button>
-
-        <div className="border-t border-slate-100 pt-3 text-center">
-          <button
-            type="button"
-            onClick={() => navigate('/cek-status')}
-            className="text-xs font-semibold text-[#2F5597] hover:underline"
-          >
-            {t('login.cekStatus')}
-          </button>
-        </div>
       </form>
     </motion.div>
   )

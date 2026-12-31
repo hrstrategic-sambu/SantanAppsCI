@@ -6,15 +6,24 @@ import { useLang } from '@/app/context/LangContext'
 import type { UnitUsaha } from '@/app/data/unitUsaha'
 import PilihUnitGrid from '@/app/pages/login/PilihUnitGrid'
 import FormLogin from '@/app/pages/login/FormLogin'
+import FormGantiPassword from '@/app/pages/login/FormGantiPassword'
+
+interface InfoGantiPassword {
+  idKaryawan: string
+  nama: string
+  modeOffline: boolean
+}
 
 /**
  * Login SANTAN — format visual sama dengan LoginPage PA:
  * peta dunia di latar → logo Sambu Group + tagline → kartu pilih unit usaha → kartu form.
- * Isi form mengikuti BRD D-08: ID Karyawan + 4 digit terakhir NIK.
  */
 export default function LoginPage() {
   const { t } = useLang()
   const [unitTerpilih, setUnitTerpilih] = useState<UnitUsaha | null>(null)
+  const [gantiPassword, setGantiPassword] = useState<InfoGantiPassword | null>(null)
+  const [initialId, setInitialId] = useState('')
+  const [tagPasswordBaru, setTagPasswordBaru] = useState(false)
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-white">
@@ -37,14 +46,45 @@ export default function LoginPage() {
       {/* Konten utama dengan transisi motion (pola PA) */}
       <div className="relative z-10 flex flex-1 items-center justify-center px-4 pb-12">
         <AnimatePresence mode="wait">
-          {unitTerpilih ? (
+          {!unitTerpilih ? (
+            <PilihUnitGrid
+              key="pilih-unit"
+              onPilih={(unit) => {
+                setUnitTerpilih(unit)
+                setGantiPassword(null)
+              }}
+            />
+          ) : gantiPassword ? (
+            <FormGantiPassword
+              key="form-ganti-password"
+              idKaryawan={gantiPassword.idKaryawan}
+              namaKaryawan={gantiPassword.nama}
+              unit={unitTerpilih}
+              modeOffline={gantiPassword.modeOffline}
+              onKembaliLogin={() => {
+                setInitialId(gantiPassword.idKaryawan)
+                setGantiPassword(null)
+              }}
+              onBerhasil={(id) => {
+                setInitialId(id)
+                setTagPasswordBaru(true)
+                setGantiPassword(null)
+              }}
+            />
+          ) : (
             <FormLogin
               key="form-login"
               unit={unitTerpilih}
-              onKembali={() => setUnitTerpilih(null)}
+              initialId={initialId}
+              tampilkanTagPasswordBaru={tagPasswordBaru}
+              onTagDikonsumsi={() => setTagPasswordBaru(false)}
+              onKembali={() => {
+                setUnitTerpilih(null)
+                setInitialId('')
+                setTagPasswordBaru(false)
+              }}
+              onWajibGantiPassword={(info) => setGantiPassword(info)}
             />
-          ) : (
-            <PilihUnitGrid key="pilih-unit" onPilih={(unit) => setUnitTerpilih(unit)} />
           )}
         </AnimatePresence>
       </div>

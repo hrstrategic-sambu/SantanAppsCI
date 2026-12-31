@@ -2,13 +2,23 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { db } from '../_lib/supabase'
 import { kirimGalat, kirimJson, tolakMetode, badan, ambilIp } from '../_lib/http'
 import { catatAudit } from '../_lib/audit'
-import { BATAS_MAKS_JAM, buatTokenSesi, hashToken, setCookieSesi, UMUR_SESI_JAM } from '../_lib/auth'
+import {
+  BATAS_MAKS_JAM,
+  PASSWORD_DEFAULT,
+  buatTokenSesi,
+  hapusCookieGantiPassword,
+  hashToken,
+  setCookieGantiPassword,
+  setCookieSesi,
+  UMUR_SESI_JAM,
+  verifikasiPassword,
+} from '../_lib/auth'
 
 /**
- * POST /api/auth/login — FR-AUTH-001 (Fase Demo, D-08)
- * Body: { id_karyawan, pin }  ·  pin = 4 digit terakhir NIK
- * Langkah: cari master_karyawan → cek aktif → verifikasi PIN → buat sesi 8 jam →
- *          set cookie HttpOnly `santan_sesi` → registry pengguna_aplikasi → audit AUTH/MASUK.
+ * POST /api/auth/login — Autentikasi berbasis password.
+ * Body: { id_karyawan, password }
+ * Jika user pertama kali login atau wajib_ganti_password = true,
+ * verifikasi terhadap PASSWORD_DEFAULT ('sambugroup#1967') dan arahkan ke ganti password.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== 'POST') {
@@ -18,9 +28,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   const body = badan(req)
   const idMentah = typeof body.id_karyawan === 'string' ? body.id_karyawan.trim() : ''
-  const pin = typeof body.pin === 'string' ? body.pin.trim() : ''
-  if (!idMentah || !pin) {
-    kirimGalat(res, 'E-VAL-001', { field: ['id_karyawan', 'pin'] })
+  const password = typeof body.password === 'string' ? body.password : ''
+  if (!idMentah || !password) {
+    kirimGalat(res, 'E-VAL-001', { field: ['id_karyawan', 'password'] })
     return
   }
 
@@ -50,11 +60,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   const { data: akunData } = await supabase
     .from('pengguna_aplikasi')
-    .select('id, aktif, pin_hash')
+    .select('id, aktif, password_hash, wajib_ganti_password, gagal_login_berturut, dikunci_hingga')
     .eq('id_karyawan', karyawan.id_karyawan)
     .maybeSingle()
 
-  const akun = akunData as { id: string; aktif: boolean; pin_hash: string | null } | null
+  const akun = akunData as {
+    id: string
+    aktif: boolean
+    password_hash: string | null
+    wajib_ganti_password: boolean | null
+    gagal_login_berturut: number | null
+    dikunci_hingga: string | null
+  } | null
 
   if (akun && akun.aktif === false) {
     await catatAudit({ pelaku: { id_karyawan: karyawan.id_karyawan, nama: karyawan.nama }, modul: 'AUTH', entitas: 'AKUN', entitas_id: karyawan.id_karyawan, aksi: 'GAGAL_MASUK', alasan: 'E-AUTH-002: akun aplikasi nonaktif', req })
@@ -62,11 +79,58 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  // Langkah 3: pin_hash terisi → bandingkan sha256(pin); kosong → 4 karakter terakhir ID Karyawan (D-08).
-  const cocok = akun?.pin_hash ? akun.pin_hash === hashToken(pin) : karyawan.id_karyawan.slice(-4) === pin
+  const wajibGanti = !akun || !akun.password_hash || akun.wajib_ganti_password !== false
+  const cocok = wajibGanti
+    ? password === PASSWORD_DEFAULT
+    : verifikasiPassword(password, akun.password_hash as string)
+
   if (!cocok) {
-    await catatAudit({ pelaku: { id_karyawan: karyawan.id_karyawan, nama: karyawan.nama }, modul: 'AUTH', entitas: 'SESI', entitas_id: karyawan.id_karyawan, aksi: 'GAGAL_MASUK', alasan: 'E-AUTH-003: 4 digit NIK tidak sesuai', req })
+    if (akun) {
+      await supabase
+        .from('pengguna_aplikasi')
+        .update({ gagal_login_berturut: (akun.gagal_login_berturut ?? 0) + 1 })
+        .eq('id', akun.id)
+    }
+    await catatAudit({
+      pelaku: { id_karyawan: karyawan.id_karyawan, nama: karyawan.nama },
+      modul: 'AUTH',
+      entitas: 'SESI',
+      entitas_id: karyawan.id_karyawan,
+      aksi: 'GAGAL_MASUK',
+      alasan: 'E-AUTH-003: Password tidak sesuai',
+      req,
+    })
     kirimGalat(res, 'E-AUTH-003')
+    return
+  }
+
+  // Registry akun dibuat otomatis saat login pertama berhasil (FR-AUTH-005).
+  if (!akun) {
+    await supabase
+      .from('pengguna_aplikasi')
+      .insert({ id_karyawan: karyawan.id_karyawan, aktif: true, wajib_ganti_password: true })
+  } else if ((akun.gagal_login_berturut ?? 0) > 0) {
+    await supabase
+      .from('pengguna_aplikasi')
+      .update({ gagal_login_berturut: 0, dikunci_hingga: null })
+      .eq('id', akun.id)
+  }
+
+  // Jika masih memakai password default → arahkan ke alur Perbaharui Password Anda.
+  if (wajibGanti) {
+    setCookieGantiPassword(res, karyawan.id_karyawan)
+    kirimJson(res, 200, {
+      ok: true,
+      wajib_ganti_password: true,
+      pengguna: {
+        id_karyawan: karyawan.id_karyawan,
+        nama: karyawan.nama,
+        unit_usaha: karyawan.unit_usaha,
+        divisi: karyawan.divisi,
+        departemen: karyawan.departemen,
+        jabatan: karyawan.jabatan ?? null,
+      },
+    })
     return
   }
 
@@ -87,11 +151,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return
   }
 
-  // Langkah 6: registry akun dibuat otomatis saat login pertama berhasil (FR-AUTH-005).
-  if (!akun) {
-    await supabase.from('pengguna_aplikasi').insert({ id_karyawan: karyawan.id_karyawan, aktif: true })
-  }
-
+  hapusCookieGantiPassword(res)
   setCookieSesi(res, token)
   await catatAudit({
     pelaku: { id_karyawan: karyawan.id_karyawan, nama: karyawan.nama },
@@ -104,6 +164,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
   kirimJson(res, 200, {
     ok: true,
+    wajib_ganti_password: false,
     pengguna: {
       id_karyawan: karyawan.id_karyawan,
       nama: karyawan.nama,

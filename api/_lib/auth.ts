@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { db } from './supabase'
 import { kirimGalat } from './http'
@@ -13,9 +13,12 @@ export type Peran =
   | 'ADMINISTRATOR'
 
 export const NAMA_COOKIE = 'santan_sesi'
+export const NAMA_COOKIE_GANTI_PW = 'santan_ganti_pw'
+export const PASSWORD_DEFAULT = 'sambugroup#1967'
 /** FR-AUTH-004: masa berlaku 8 jam, perpanjangan geser maksimum 12 jam sejak dibuat. */
 export const UMUR_SESI_JAM = 8
 export const BATAS_MAKS_JAM = 12
+export const UMUR_GANTI_PW_MENIT = 15
 
 export interface Cakupan {
   semua_departemen: boolean
@@ -39,8 +42,60 @@ export function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
 }
 
+export function hashPassword(password: string): string {
+  const salt = randomBytes(16).toString('hex')
+  const derived = scryptSync(password, salt, 64).toString('hex')
+  return `${salt}:${derived}`
+}
+
+export function verifikasiPassword(password: string, storedHash: string): boolean {
+  const [salt, keyHex] = storedHash.split(':')
+  if (!salt || !keyHex) return false
+  const derived = scryptSync(password, salt, 64)
+  const keyBuf = Buffer.from(keyHex, 'hex')
+  if (derived.length !== keyBuf.length) return false
+  return timingSafeEqual(derived, keyBuf)
+}
+
+export function validasiAturanPassword(password: string): {
+  minPanjang: boolean
+  huruf: boolean
+  angka: boolean
+  simbol: boolean
+  valid: boolean
+} {
+  const minPanjang = password.length >= 8
+  const huruf = /[a-zA-Z]/.test(password)
+  const angka = /[0-9]/.test(password)
+  const simbol = /[^a-zA-Z0-9\s]/.test(password)
+  return { minPanjang, huruf, angka, simbol, valid: minPanjang && huruf && angka && simbol }
+}
+
 export function buatTokenSesi(): string {
   return randomBytes(32).toString('base64url')
+}
+
+export function setCookieGantiPassword(res: VercelResponse, idKaryawan: string): void {
+  const secure = process.env.NODE_ENV === 'production' ? 'Secure; ' : ''
+  const payload = encodeURIComponent(idKaryawan)
+  res.setHeader(
+    'Set-Cookie',
+    `${NAMA_COOKIE_GANTI_PW}=${payload}; HttpOnly; ${secure}SameSite=Lax; Path=/; Max-Age=${UMUR_GANTI_PW_MENIT * 60}`,
+  )
+}
+
+export function hapusCookieGantiPassword(res: VercelResponse): void {
+  res.setHeader('Set-Cookie', `${NAMA_COOKIE_GANTI_PW}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`)
+}
+
+export function bacaCookieGantiPassword(req: VercelRequest): string | null {
+  const mentah = req.headers.cookie
+  if (!mentah) return null
+  for (const bagian of mentah.split(';')) {
+    const [nama, ...sisa] = bagian.trim().split('=')
+    if (nama === NAMA_COOKIE_GANTI_PW) return decodeURIComponent(sisa.join('='))
+  }
+  return null
 }
 
 export function setCookieSesi(res: VercelResponse, token: string): void {

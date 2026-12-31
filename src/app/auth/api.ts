@@ -42,10 +42,17 @@ async function panggil<T>(url: string, init?: RequestInit): Promise<HasilApi<T>>
   }
 }
 
-export function loginServer(idKaryawan: string, pin: string) {
-  return panggil<{ ok: true; pengguna: ProfilServer }>('/api/auth/login', {
+export function loginServer(idKaryawan: string, password: string) {
+  return panggil<{ ok: true; wajib_ganti_password?: boolean; pengguna: ProfilServer }>('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ id_karyawan: idKaryawan, pin }),
+    body: JSON.stringify({ id_karyawan: idKaryawan, password }),
+  })
+}
+
+export function gantiPasswordServer(passwordBaru: string, konfirmasiPassword: string) {
+  return panggil<{ ok: true }>('/api/auth/ganti-password', {
+    method: 'POST',
+    body: JSON.stringify({ password_baru: passwordBaru, konfirmasi_password: konfirmasiPassword }),
   })
 }
 
