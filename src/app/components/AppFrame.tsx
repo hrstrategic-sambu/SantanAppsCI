@@ -90,7 +90,7 @@ export default function AppFrame() {
                         : 'text-slate-700 hover:bg-[#F4F6FC]',
                     )}
                   >
-                    <Ikon className="h-4 w-4" />
+                    <Ikon className="h-4 w-4" style={lokasi.pathname === m.to ? undefined : { color: m.iconColor }} />
                     {t(m.labelKey)}
                   </Link>
                 )
@@ -98,7 +98,7 @@ export default function AppFrame() {
               return (
                 <div key={m.id} className="mb-2">
                   <p className="flex items-center gap-2 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                    <Ikon className="h-3.5 w-3.5" />
+                    <Ikon className="h-3.5 w-3.5" style={{ color: m.iconColor }} />
                     {t(m.labelKey)}
                   </p>
                   {(m.anak ?? []).map((a) => (

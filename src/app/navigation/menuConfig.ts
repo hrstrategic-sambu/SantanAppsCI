@@ -34,6 +34,8 @@ export interface MenuUtama {
   /** Diisi bila menu langsung menuju halaman (tanpa sub-menu). */
   to?: string
   icon: LucideIcon
+  /** Warna ikon saat menu tidak aktif (mengikuti palet menu warna-warni). */
+  iconColor?: string
   peran?: Peran[]
   anak?: MenuAnak[]
 }
@@ -43,11 +45,12 @@ export interface MenuUtama {
  * Dipetakan dari BRD F-01…F-19; menu "Audit Trail" berdiri sendiri di level atas (FR-104).
  */
 export const MENU_UTAMA: MenuUtama[] = [
-  { id: 'dashboard', labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', labelKey: 'nav.dashboard', to: '/dashboard', icon: LayoutDashboard, iconColor: '#4E5680' },
   {
     id: 'ideation',
     labelKey: 'nav.ideation',
     icon: Lightbulb,
+    iconColor: '#C86D3B',
     anak: [
       { labelKey: 'nav.ideation.form', to: '/ideation/form' },
       {
@@ -62,6 +65,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     id: 'implementasi',
     labelKey: 'nav.implementasi',
     icon: ListTodo,
+    iconColor: '#6F9245',
     peran: ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE'],
     anak: [
       { labelKey: 'nav.implementasi.kanban', to: '/implementasi/kanban' },
@@ -73,6 +77,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     id: 'charter',
     labelKey: 'nav.charter',
     icon: ClipboardList,
+    iconColor: '#268696',
     peran: ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'PANELIS', 'KOMITE'],
     anak: [
       { labelKey: 'nav.charter.charter', to: '/charter/project-charter' },
@@ -85,6 +90,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     id: 'hasil',
     labelKey: 'nav.hasil',
     icon: ClipboardCheck,
+    iconColor: '#2D7E69',
     peran: ['PIC_DEPARTEMEN', 'CI_ADVOCATE', 'KOMITE', 'FINANCE'],
     anak: [
       { labelKey: 'nav.hasil.laporan', to: '/hasil/laporan' },
@@ -99,6 +105,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     id: 'poin',
     labelKey: 'nav.poin',
     icon: Trophy,
+    iconColor: '#B6504B',
     anak: [
       { labelKey: 'nav.poin.buku', to: '/poin/buku' },
       { labelKey: 'nav.poin.katalog', to: '/poin/katalog' },
@@ -111,6 +118,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     id: 'rekap',
     labelKey: 'nav.rekap',
     icon: FileSpreadsheet,
+    iconColor: '#3F6C9E',
     peran: ['KOMITE', 'ADMINISTRATOR'],
     anak: [
       { labelKey: 'nav.rekap.rekap', to: '/rekap/capaian' },
@@ -122,6 +130,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     id: 'master',
     labelKey: 'nav.master',
     icon: Database,
+    iconColor: '#43784E',
     peran: ['ADMINISTRATOR', 'KOMITE'],
     anak: [
       { labelKey: 'nav.master.karyawan', to: '/master/karyawan' },
@@ -133,6 +142,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     id: 'referensi',
     labelKey: 'nav.referensi',
     icon: BookOpen,
+    iconColor: '#5A6577',
     peran: ['ADMINISTRATOR', 'KOMITE'],
     anak: [
       { labelKey: 'nav.referensi.dokumen', to: '/referensi/dokumen' },
@@ -145,6 +155,7 @@ export const MENU_UTAMA: MenuUtama[] = [
     labelKey: 'nav.audit',
     to: '/audit-trail',
     icon: History,
+    iconColor: '#42628F',
     peran: ['KOMITE', 'ADMINISTRATOR'],
   },
 ]

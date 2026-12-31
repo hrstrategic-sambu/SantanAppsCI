@@ -55,7 +55,7 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
                 aktifGrup ? KELAS_PIL_AKTIF : KELAS_PIL_NONAKTIF,
               )}
             >
-              <Ikon className="h-4 w-4" />
+              <Ikon className="h-4 w-4" style={aktifGrup ? undefined : { color: m.iconColor }} />
               {t(m.labelKey)}
             </NavLink>
           )
@@ -75,7 +75,7 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
                 aktifGrup || buka ? KELAS_PIL_AKTIF : KELAS_PIL_NONAKTIF,
               )}
             >
-              <Ikon className="h-4 w-4" />
+              <Ikon className="h-4 w-4" style={aktifGrup || buka ? undefined : { color: m.iconColor }} />
               {t(m.labelKey)}
               <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', buka && 'rotate-180')} />
             </button>
