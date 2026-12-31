@@ -27,7 +27,7 @@ export default function IdeationFormPage() {
           {t('nav.ideation.form')}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Tiga langkah singkat: masalah, usulan, lalu target QCDSMPEI. Kolom bertanda{' '}
+          Tiga langkah singkat: masalah, usulan, target. Kolom bertanda{' '}
           <span className="text-[#B84A4A]">*</span> wajib diisi.
         </p>
       </div>
@@ -106,11 +106,6 @@ export default function IdeationFormPage() {
           )}
         </div>
       </div>
-
-      <p className="text-[11px] text-slate-500">
-        Setelah dikirim, ide memperoleh IDEA CODE dan masuk penilaian PIC departemen (gate + skoring 30/30/40). NILAI ≥
-        65 otomatis masuk antrean implementasi (BR-309).
-      </p>
     </div>
   )
 }

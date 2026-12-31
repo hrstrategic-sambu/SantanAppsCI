@@ -1,7 +1,18 @@
 import { ASPEK_QCDSMPEI } from '@/app/data/aspek'
 import type { FormIdeasi } from '@/app/pages/ideation/useFormIdeasi'
 
-/** Langkah 4 — target per aspek QCDSMPEI (minimal 1 aspek terisi, BR-301). */
+const PLACEHOLDER_TARGET: Record<string, string> = {
+  Q: 'mis. turunkan defect dari 2% menjadi 0,5%',
+  C: 'mis. hemat biaya operasional Rp 5.000.000/bulan',
+  D: 'mis. percepat lead time dari 3 hari menjadi 1 hari',
+  S: 'mis. hilangkan potensi kecelakaan kerja (0 incident)',
+  M: 'mis. tingkatkan kepuasan/kenyamanan kerja tim',
+  P: 'mis. tingkatkan output produksi dari 100 menjadi 120 unit/jam',
+  E: 'mis. kurangi limbah atau konsumsi energi 10%',
+  I: 'mis. selaraskan SOP dengan standar mutu perusahaan',
+}
+
+/** Langkah 3 — target per aspek QCDSMPEI (minimal 1 aspek terisi, BR-301). */
 export default function LangkahTarget({
   form,
   ubahTarget,
@@ -30,7 +41,7 @@ export default function LangkahTarget({
               id={`target-${a.kode}`}
               value={form.target[a.kode] ?? ''}
               onChange={(e) => ubahTarget(a.kode, e.target.value)}
-              placeholder="mis. turunkan defect 2% → 0,5%"
+              placeholder={PLACEHOLDER_TARGET[a.kode] ?? `mis. target perbaikan untuk ${a.label}`}
               className="w-full rounded-lg border border-slate-200 bg-[#f3f3f5] px-3 py-1.5 text-xs outline-none focus:border-[#1A284F] focus:bg-white"
             />
           </div>

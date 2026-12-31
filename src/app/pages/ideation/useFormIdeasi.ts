@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { buatIde, type HasilBuatIde, type TargetIde } from '@/app/api/ide'
 import { bacaSesi } from '@/app/auth/session'
+import type { LampiranItem } from '@/app/pages/ideation/LampiranUpload'
 
 export interface FormIdeasi {
   nik: string
@@ -12,6 +13,7 @@ export interface FormIdeasi {
   usulan_perbaikan: string
   perkiraan_biaya: string
   target: Record<string, string>
+  lampiran: LampiranItem[]
 }
 
 export function formIdeasiAwal(): FormIdeasi {
@@ -26,7 +28,19 @@ export function formIdeasiAwal(): FormIdeasi {
     usulan_perbaikan: '',
     perkiraan_biaya: '',
     target: {},
+    lampiran: [],
   }
+}
+
+function teksBersih(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .trim()
+}
+
+function angkaBersih(nilai: string): string {
+  return nilai.replace(/\D/g, '')
 }
 
 export function targetTerisi(form: FormIdeasi): TargetIde[] {
@@ -39,14 +53,14 @@ export function targetTerisi(form: FormIdeasi): TargetIde[] {
 export function validasiLangkah(langkah: number, form: FormIdeasi): string | null {
   if (langkah === 1) {
     if (!form.judul.trim()) return 'Judul ide wajib diisi.'
-    if (!form.deskripsi_kondisi.trim()) return 'Deskripsi kondisi wajib diisi.'
-    if (!form.dampak_masalah.trim()) return 'Dampak masalah wajib diisi.'
+    if (!teksBersih(form.deskripsi_kondisi)) return 'Deskripsi kondisi wajib diisi.'
+    if (!teksBersih(form.dampak_masalah)) return 'Dampak masalah wajib diisi.'
     return null
   }
   if (langkah === 2) {
-    if (!form.penyebab_akar_masalah.trim()) return 'Penyebab akar masalah wajib diisi.'
-    if (!form.usulan_perbaikan.trim()) return 'Usulan perbaikan wajib diisi.'
-    const biaya = form.perkiraan_biaya.trim()
+    if (!teksBersih(form.penyebab_akar_masalah)) return 'Penyebab akar masalah wajib diisi.'
+    if (!teksBersih(form.usulan_perbaikan)) return 'Usulan perbaikan wajib diisi.'
+    const biaya = angkaBersih(form.perkiraan_biaya)
     if (biaya && (!Number.isFinite(Number(biaya)) || Number(biaya) < 0)) {
       return 'Perkiraan biaya harus berupa angka ≥ 0.'
     }
@@ -100,7 +114,8 @@ export function useFormIdeasi() {
     setMemproses(true)
     setOffline(false)
     setGalat('')
-    const biaya = form.perkiraan_biaya.trim() ? Number(form.perkiraan_biaya) : null
+    const rawBiaya = angkaBersih(form.perkiraan_biaya)
+    const biaya = rawBiaya ? Number(rawBiaya) : null
     const res = await buatIde({
       judul: form.judul.trim(),
       scope_area: form.scope_area.trim() || undefined,
