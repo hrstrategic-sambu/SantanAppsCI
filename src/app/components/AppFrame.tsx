@@ -67,7 +67,7 @@ export default function AppFrame() {
         <HeaderMenu peran={sesi.peran} />
 
         {tabs.length > 0 && (
-          <div className="border-t border-slate-100 bg-slate-50 px-4 py-2 md:px-6">
+          <div className="border-t border-[#D3E1E7] bg-[#EDF4F7] px-4 py-2 md:px-6">
             <ModuleTabBar tabs={tabs} />
           </div>
         )}
