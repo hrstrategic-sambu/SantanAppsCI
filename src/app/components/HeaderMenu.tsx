@@ -11,7 +11,7 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
   const { t } = useLang();
   const lokasi = useLocation();
   const [terbuka, setTerbuka] = useState<string | null>(null);
-  const [subTerbuka, setSubTerbuka] = useState<string | null>(null);
+  const [subTerbuka, setSubTerbuka] = useState<string[]>([]);
   const wadahRef = useRef<HTMLDivElement>(null);
   const timerTutup = useRef<number | null>(null);
 
@@ -23,7 +23,7 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
     batalTutup();
     timerTutup.current = window.setTimeout(() => {
       setTerbuka(null);
-      setSubTerbuka(null);
+      setSubTerbuka([]);
     }, 140);
   };
 
@@ -31,7 +31,7 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
 
   useEffect(() => {
     setTerbuka(null);
-    setSubTerbuka(null);
+    setSubTerbuka([]);
   }, [lokasi.pathname]);
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
             onPointerEnter={(e) => {
               if (e.pointerType !== "mouse") return;
               batalTutup();
-              if (terbuka !== m.id) setSubTerbuka(null);
+              if (terbuka !== m.id) setSubTerbuka([]);
               setTerbuka(m.id);
             }}
             onPointerLeave={(e) => {
@@ -145,7 +145,7 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
               >
                 {m.anak.map((a) => {
                   const punyaAnak = Boolean(a.anak?.length);
-                  const subBuka = subTerbuka === a.to;
+                  const subBuka = subTerbuka.includes(a.to);
                   const kelasItem = cn(
                     "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition-all duration-150",
                     lokasi.pathname === a.to || lokasi.pathname.startsWith(`${a.to}/`)
@@ -158,11 +158,20 @@ export default function HeaderMenu({ peran }: { peran: Peran[] }) {
                       onPointerEnter={(e) => {
                         if (e.pointerType !== "mouse") return;
                         batalTutup();
-                        setSubTerbuka(punyaAnak ? a.to : null);
+                        if (punyaAnak) setSubTerbuka((daftar) => (daftar.includes(a.to) ? daftar : [...daftar, a.to]));
                       }}
                     >
                       {punyaAnak ? (
-                        <button type="button" aria-expanded={subBuka} className={kelasItem} onClick={() => setSubTerbuka(subBuka ? null : a.to)}>
+                        <button
+                          type="button"
+                          aria-expanded={subBuka}
+                          className={kelasItem}
+                          onClick={() =>
+                            setSubTerbuka((daftar) =>
+                              daftar.includes(a.to) ? daftar.filter((to) => to !== a.to) : [...daftar, a.to],
+                            )
+                          }
+                        >
                           <span className="size-1.5 rounded-full" style={{ backgroundColor: warna }} />
                           <span className="flex-1">{t(a.labelKey)}</span>
                           <ChevronRight size={14} className={cn("transition-transform duration-200", subBuka && "rotate-90")} />

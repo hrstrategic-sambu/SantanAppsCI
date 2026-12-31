@@ -1,0 +1,2 @@
+# Logo dibundel oleh Vite; simpan sebagai blob Git biasa agar build Vercel tanpa Git LFS tetap mendapat PNG asli.
+*.png -filter -diff -merge -text
