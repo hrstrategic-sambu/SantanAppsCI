@@ -64,3 +64,18 @@ export function sesiServer() {
 export function logoutServer() {
   return panggil<{ ok: true }>(apiUrl('auth', 'logout'), { method: 'POST' })
 }
+
+export interface ProfilKaryawan {
+  nama: string
+  jabatan: string | null
+  divisi: string
+  departemen: string
+  role: string | null
+  foto_profil: string | null
+}
+
+export function profilServer(foto?: string) {
+  return panggil<ProfilKaryawan>(apiUrl('auth', 'profil'), foto === undefined ? undefined : {
+    method: 'POST', body: JSON.stringify({ foto_profil: foto }),
+  })
+}

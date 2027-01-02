@@ -300,3 +300,7 @@ curl -i "http://localhost:3000/api/audit?ukuran=25&halaman=1" -H "Cookie: santan
 ## 7. Belum diimplementasikan (gelombang berikutnya)
 
 Override `PERAN` CI per karyawan (FR-MK-011, D-02) + alasan, draft ideation (`ide_draft`, FR-IDE-003), berkas PDF berita acara di `santan-lampiran`, BR-507 pada dashboard/rekap, poin otomatis tahap HASIL (butuh nilai akhir), mesin PERAN CI otomatis (FR-REK-001, BR-702), integrasi HTTP kirim POJS (pengiriman nyata + retry/backoff, PR-803 lanjutan), dokumen/template (`dokumen`, FR-DOK-001) & notifikasi (FR-NOTIF-001). Skema G2–G5 sudah tersedia; kontraknya sudah tercatat di FRD §5.
+### Profil karyawan
+
+- `GET /api/auth?action=profil` membaca nama, jabatan, divisi, departemen, role master, dan foto pengguna dari master karyawan berdasarkan sesi server.
+- `POST /api/auth?action=profil` menyimpan foto pengguna sendiri. Body: `{ foto_profil }` berupa data URL JPEG (maksimal 350.000 karakter); respons sama seperti GET. Memerlukan migrasi `35_foto_profil.sql`.

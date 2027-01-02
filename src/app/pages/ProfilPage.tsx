@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useOutletContext } from 'react-router'
 import { motion } from 'motion/react'
 import {
   ArrowUpRight,
@@ -8,17 +8,16 @@ import {
   ClipboardCheck,
   IdCard,
   KeyRound,
-  Languages,
+  Pencil,
+  Network,
   Lightbulb,
   LockKeyhole,
-  ShieldCheck,
   Trophy,
   UserRound,
 } from 'lucide-react'
 import { bacaSesi, hapusSesi } from '@/app/auth/session'
-import { logoutServer } from '@/app/auth/api'
+import { logoutServer, profilServer, type ProfilKaryawan } from '@/app/auth/api'
 import ModalGantiPassword from '@/app/components/ModalGantiPassword'
-import { useLang } from '@/app/context/LangContext'
 import { cariUnitUsaha } from '@/app/data/unitUsaha'
 
 function inisial(nama: string) {
@@ -35,12 +34,43 @@ const AKSES = [
 export default function ProfilPage() {
   const sesi = bacaSesi()
   const navigate = useNavigate()
-  const { lang } = useLang()
+  const { profil, setProfil, galatProfil } = useOutletContext<{
+    profil: ProfilKaryawan | null
+    setProfil: (profil: ProfilKaryawan) => void
+    galatProfil: string
+  }>()
+  const [galatFoto, setGalatFoto] = useState('')
+  const [mengunggah, setMengunggah] = useState(false)
   const [gantiPassword, setGantiPassword] = useState(false)
   if (!sesi) return null
 
   const unit = cariUnitUsaha(sesi.unit)
-  const peran = sesi.peran.map((p) => p.replace(/_/g, ' '))
+  const nama = profil?.nama ?? sesi.nama
+  const gantiFoto = async (file: File) => {
+    setGalatFoto('')
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setGalatFoto('Pilih foto JPG, PNG, atau WebP maksimal 5 MB.')
+      return
+    }
+    setMengunggah(true)
+    try {
+      const gambar = await createImageBitmap(file)
+      const kanvas = document.createElement('canvas')
+      kanvas.width = kanvas.height = 256
+      const konteks = kanvas.getContext('2d')
+      const sisi = Math.min(gambar.width, gambar.height)
+      konteks?.drawImage(gambar, (gambar.width - sisi) / 2, (gambar.height - sisi) / 2, sisi, sisi, 0, 0, 256, 256)
+      gambar.close()
+      if (!konteks) throw new Error('Foto tidak dapat diproses.')
+      const hasil = await profilServer(kanvas.toDataURL('image/jpeg', 0.85))
+      if (hasil.ok) setProfil(hasil.data)
+      else setGalatFoto(hasil.offline ? 'Server tidak tersedia. Foto belum disimpan.' : `${hasil.kode}: ${hasil.pesan}`)
+    } catch {
+      setGalatFoto('Foto tidak dapat diproses.')
+    } finally {
+      setMengunggah(false)
+    }
+  }
   const keluar = () => {
     void logoutServer()
     hapusSesi()
@@ -49,8 +79,8 @@ export default function ProfilPage() {
   const info = [
     { label: 'ID Karyawan', nilai: sesi.idKaryawan, ikon: IdCard, warna: '#1E6091', bg: '#EAF4FA' },
     { label: 'Unit Usaha', nilai: unit?.unit ?? (sesi.unit || '—'), ikon: Building2, warna: '#248277', bg: '#E8F6F3' },
-    { label: 'Peran Utama', nilai: peran[0] ?? '—', ikon: BadgeCheck, warna: '#B4652A', bg: '#FCF1E8' },
-    { label: 'Bahasa', nilai: lang === 'id' ? 'Indonesia' : 'English', ikon: Languages, warna: '#3F7A4D', bg: '#EDF7F0' },
+    { label: 'Divisi', nilai: profil?.divisi ?? '—', ikon: BadgeCheck, warna: '#B4652A', bg: '#FCF1E8' },
+    { label: 'Departemen', nilai: profil?.departemen || '—', ikon: Network, warna: '#3F7A4D', bg: '#EDF7F0' },
   ]
 
   return (
@@ -70,26 +100,32 @@ export default function ProfilPage() {
         <div className="absolute -bottom-24 right-24 h-56 w-56 rounded-full bg-amber-300/10" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center">
           <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-3xl border border-white/40 bg-cyan-50 text-3xl font-bold text-[#1A284F] shadow-xl">
-            {inisial(sesi.nama)}
-            <span className="absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full border-4 border-[#213d70] bg-emerald-400 text-white">
-              <ShieldCheck className="h-4 w-4" />
-            </span>
+            {profil?.foto_profil ? <img src={profil.foto_profil} alt="Foto profil" className="size-full rounded-3xl object-cover" /> : inisial(nama)}
+            <label className="absolute -bottom-1 -right-1 grid size-9 cursor-pointer place-items-center rounded-full border-2 border-[#213d70] bg-white text-[#1A284F] shadow focus-within:ring-2 focus-within:ring-cyan-300" title="Ganti foto profil">
+              <Pencil className="size-4" />
+              <input type="file" className="sr-only" aria-label="Ganti foto profil" accept="image/jpeg,image/png,image/webp" disabled={mengunggah} onChange={(e) => {
+                const file = e.currentTarget.files?.[0]
+                e.currentTarget.value = ''
+                if (file) void gantiFoto(file)
+              }} />
+            </label>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-100">Akun Karyawan</p>
-            <h2 className="mt-1 truncate text-2xl font-bold sm:text-3xl">{sesi.nama}</h2>
-            <p className="mt-2 text-sm text-white/70">{unit?.namaLengkap ?? (sesi.unit || 'Unit usaha belum tersedia')}</p>
+            <h2 className="mt-1 truncate text-2xl font-bold sm:text-3xl">{nama}</h2>
+            <p className="mt-2 text-sm text-white/70">{profil?.jabatan || '—'}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {peran.map((p) => (
-                <span key={p} className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold">
-                  {p}
+              {profil?.role && (
+                <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold">
+                  {profil.role}
                 </span>
-              ))}
+              )}
             </div>
           </div>
           {unit?.logo && <img src={unit.logo} alt={unit.kode} className="h-20 w-20 object-contain drop-shadow-lg" />}
         </div>
       </motion.section>
+      {mengunggah && <p role="status" className="text-sm text-slate-600">Menyimpan foto profil…</p>}
+      {(galatFoto || galatProfil) && <p role="alert" className="text-sm text-red-700">{galatFoto || galatProfil}</p>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {info.map((item, i) => (

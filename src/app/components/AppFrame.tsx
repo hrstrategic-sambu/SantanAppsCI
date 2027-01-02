@@ -6,7 +6,7 @@ import HeaderMenu from '@/app/components/HeaderMenu'
 import ModuleTabBar from '@/app/components/ModuleTabBar'
 import TopbarActions from '@/app/components/TopbarActions'
 import { bacaSesi, hapusSesi, simpanSesi } from '@/app/auth/session'
-import { logoutServer, sesiServer } from '@/app/auth/api'
+import { logoutServer, sesiServer, profilServer, type ProfilKaryawan } from '@/app/auth/api'
 import { menuTerlihat, tabUntukPath } from '@/app/navigation/menuConfig'
 import { useLang } from '@/app/context/LangContext'
 import { cn } from '@/app/utils/cn'
@@ -20,6 +20,8 @@ export default function AppFrame() {
   const lokasi = useLocation()
   const navigate = useNavigate()
   const { t } = useLang()
+  const [profil, setProfil] = useState<ProfilKaryawan | null>(null)
+  const [galatProfil, setGalatProfil] = useState('')
   const [menuPonsel, setMenuPonsel] = useState(false)
   const [, setVersiSesi] = useState(0)
 
@@ -34,6 +36,11 @@ export default function AppFrame() {
         const p = hasil.data.pengguna
         simpanSesi({ idKaryawan: p.id_karyawan, nama: p.nama, unit: p.unit_usaha, peran: p.peran })
         setVersiSesi((v) => v + 1)
+        void profilServer().then((hasilProfil) => {
+          if (batal) return
+          if (hasilProfil.ok) setProfil(hasilProfil.data)
+          else if (!hasilProfil.offline) setGalatProfil(`${hasilProfil.kode}: ${hasilProfil.pesan}`)
+        })
       } else if (!hasil.offline && hasil.kode.startsWith('E-AUTH')) {
         hapusSesi()
         navigate('/login', { replace: true })
@@ -82,7 +89,7 @@ export default function AppFrame() {
             >
               {menuPonsel ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <TopbarActions sesi={sesi} onLogout={keluar} />
+            <TopbarActions sesi={sesi} profil={profil} onLogout={keluar} />
           </div>
         </div>
 
@@ -148,7 +155,7 @@ export default function AppFrame() {
       </header>
 
       <main className="min-w-0 flex-1 bg-white p-4 md:p-8">
-        <Outlet />
+        <Outlet context={{ profil, setProfil, galatProfil }} />
       </main>
 
       <footer className="shrink-0 border-t border-gray-100 py-3 text-center text-xs text-gray-400">

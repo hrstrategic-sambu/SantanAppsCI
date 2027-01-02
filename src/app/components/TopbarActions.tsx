@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Bell, ChevronDown, KeyRound, LogOut, User } from 'lucide-react'
 import { cn } from '@/app/utils/cn'
 import { useLang } from '@/app/context/LangContext'
+import type { ProfilKaryawan } from '@/app/auth/api'
 import type { SesiDemo } from '@/app/auth/session'
 import ModalGantiPassword from '@/app/components/ModalGantiPassword'
 import { ambilNotifikasi } from '@/app/api/dashboard'
@@ -17,7 +18,7 @@ function inisial(nama: string): string {
   return (bagian[0][0] + bagian[bagian.length - 1][0]).toUpperCase()
 }
 
-export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLogout: () => void }) {
+export default function TopbarActions({ sesi, profil, onLogout }: { sesi: SesiDemo; profil: ProfilKaryawan | null; onLogout: () => void }) {
   const { lang, setLang, t } = useLang()
   const navigate = useNavigate()
   const [profilTerbuka, setProfilTerbuka] = useState(false)
@@ -55,9 +56,8 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
     }
   }, [profilTerbuka])
 
-  const subjudul = sesi.peran?.[0]
-    ? sesi.peran[0].replace(/_/g, ' ')
-    : `ID: ${sesi.idKaryawan}`
+  const nama = profil?.nama ?? sesi.nama
+  const subjudul = profil?.jabatan || '—'
 
   return (
     <div className="flex items-center gap-1 sm:gap-3">
@@ -90,12 +90,12 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
         >
           <div className="hidden text-right leading-tight md:block">
             <p className="max-w-[140px] truncate text-sm font-semibold text-white">
-              {sesi.nama}
+              {nama}
             </p>
             <p className="max-w-[140px] truncate text-[10px] tracking-wider text-cyan-100">{subjudul}</p>
           </div>
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/60 bg-cyan-100 text-xs font-bold text-[#1A284F]">
-            {inisial(sesi.nama)}
+            {profil?.foto_profil ? <img src={profil.foto_profil} alt="" className="size-full rounded-full object-cover" /> : inisial(nama)}
           </span>
           <ChevronDown
             className={cn(
@@ -111,7 +111,7 @@ export default function TopbarActions({ sesi, onLogout }: { sesi: SesiDemo; onLo
             className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
           >
             <div className="border-b border-slate-100 px-4 py-3">
-              <p className="truncate text-sm font-bold text-slate-800">{sesi.nama}</p>
+              <p className="truncate text-sm font-bold text-slate-800">{nama}</p>
               <p className="truncate text-xs text-slate-500">{subjudul}</p>
             </div>
 
